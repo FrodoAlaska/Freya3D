@@ -1,6 +1,7 @@
 #include "render_passes.h"
-
 #include "../shaders/screen_space_shader.h"
+
+#include "freya_timer.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -10,6 +11,8 @@ namespace freya { // Start of freya
 /// Default pass functions
 
 void default_pass_commit(RenderPass& pass, RenderQueue& queue, Window* window, const FrameData_t& data) {
+  FREYA_PROFILE_FUNCTION();
+  
   // Set up the swapchain 
 
   pass.pass.action.colors[0].load_action = SG_LOADACTION_CLEAR;

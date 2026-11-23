@@ -1,6 +1,7 @@
 #include "render_passes.h"
-
 #include "../shaders/bloom_shader.h"
+
+#include "freya_timer.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -119,6 +120,8 @@ void bloom_pass_commit(RenderPass& pass,
                        RenderQueue& downscale_queue, 
                        RenderQueue& upscale_queue, 
                        Window* window) {
+  FREYA_PROFILE_FUNCTION();
+  
   // Set the defaults 
 
   sg_view input = input_view;

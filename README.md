@@ -31,6 +31,7 @@ Built on the ruins of my [2D game engine](https://github.com/FrodoAlaska/Freya)
 - [Tracy](https://github.com/wolfpld/tracy)
 - [moodycamel](https://github.com/cameron314/concurrentqueue)
 - [FastNoiseLite](https://github.com/Auburn/FastNoiseLite)
+- [Jolt](https://github.com/jrouwe/JoltPhysics)
 
 ## Build Instructions
 

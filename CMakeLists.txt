@@ -26,7 +26,7 @@ include(FetchContent)
 
 if(WIN32)
   if(USE_STATIC_MSVC_RUNTIME_LIBRARY)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STRING FORCE)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
   endif()
 endif()
 
@@ -62,6 +62,13 @@ FetchContent_Declare(
   URL https://github.com/wolfpld/tracy/archive/refs/tags/v0.13.1.zip
 )
 
+# JoltPhysics
+
+FetchContent_Declare(
+  jolt 
+  URL           https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.7.0.zip
+  SOURCE_SUBDIR "Build"
+)
 
 # Assimp 
 
@@ -83,7 +90,7 @@ FetchContent_Declare(
 )
 
 # Fetch everything
-FetchContent_MakeAvailable(glm imgui lua tracy assimp)
+FetchContent_MakeAvailable(glm imgui lua tracy assimp jolt)
 
 if(NOT DEFINED EMSCRIPTEN) # These libraries are not required when building for the web
   # GLFW
@@ -127,6 +134,7 @@ set(FREYA_INCLUDES
   ${glm_SOURCE_DIR}
   ${OpenAL_SOURCE_DIR}/include
   ${lua_SOURCE_DIR}/lua-5.4.7/include
+  ${jolt_SOURCE_DIR}/Jolt
 
   ${imgui_SOURCE_DIR}
   ${imgui_SOURCE_DIR}/backends
@@ -139,6 +147,7 @@ set(FREYA_INCLUDES
 set(FREYA_COMMON_LIBRARIES 
   lua_static
   assimp
+  Jolt
 )
 
 set(FREYA_LIBRARIES ${FREYA_COMMON_LIBRARIES})

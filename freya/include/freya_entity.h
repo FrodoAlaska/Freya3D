@@ -3,6 +3,7 @@
 #include "freya_noise.h"
 #include "freya_timer.h"
 #include "freya_camera.h"
+#include "freya_physics.h"
 
 //////////////////////////////////////////////////////////////////////////
 

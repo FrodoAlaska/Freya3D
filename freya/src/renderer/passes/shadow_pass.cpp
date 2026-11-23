@@ -1,5 +1,7 @@
 #include "render_passes.h"
 
+#include "freya_timer.h"
+
 //////////////////////////////////////////////////////////////////////////
 
 namespace freya { // Start of freya
@@ -69,6 +71,8 @@ void shadow_pass_init(RenderPass& pass, Window* window, const IVec2& shadow_size
 }
 
 void shadow_pass_prepare(RenderPass& pass, const Camera& camera, const DirectionalLightComponent& light, Mat4& out_mat) {
+  FREYA_PROFILE_FUNCTION();
+  
   //
   // Setup the light projection matrix
   //
@@ -123,6 +127,8 @@ void shadow_pass_prepare(RenderPass& pass, const Camera& camera, const Direction
 }
 
 void shadow_pass_commit(RenderPass& pass, RenderQueue& queue, FrameData_t& frame_data) {
+  FREYA_PROFILE_FUNCTION();
+  
   // Begin the pass
   
   sg_begin_pass(&pass.pass);

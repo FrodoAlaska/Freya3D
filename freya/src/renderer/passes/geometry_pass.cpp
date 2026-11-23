@@ -1,5 +1,7 @@
 #include "render_passes.h"
+
 #include "freya_logger.h"
+#include "freya_timer.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -107,6 +109,8 @@ void geometry_pass_commit(RenderPass& pass, const GeometryPassData& data) {
   FREYA_DEBUG_ASSERT(data.skybox_queue, "Skybox queue must be valid");
   FREYA_DEBUG_ASSERT(data.opaque_queue, "Opaque queue must be valid");
   FREYA_DEBUG_ASSERT(data.billboard_queue, "Billboard queue must be valid");
+  
+  FREYA_PROFILE_FUNCTION();
 
   // Set up the action 
 
@@ -142,7 +146,7 @@ void geometry_pass_commit(RenderPass& pass, const GeometryPassData& data) {
     RenderQueueEntry& entry = skybox_queue->entries[0];
 
     sg_apply_bindings(entry.bindings);
-    sg_draw(0, entry.elements_count, 1);
+    sg_draw(0, 36, 1);
   }
   
   //

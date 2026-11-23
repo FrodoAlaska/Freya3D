@@ -143,93 +143,6 @@ static void init_defaults() {
     s_renderer.defaults.material = asset_group_get_material(asset_group_push_material(s_renderer.group_id, mat_desc));
   }
 
-  //
-  // Quad mesh init
-  // 
-  {
-    f32 vertices[] = {
-      -1.0f, -1.0f, 0.0f, 0.0f,
-       1.0f, -1.0f, 1.0f, 0.0f,
-       1.0f,  1.0f, 1.0f, 1.0f,
-      -1.0f,  1.0f, 0.0f, 1.0f,
-    };
-
-    u16 indices[] = {
-      0, 1, 2, 
-      2, 3, 0
-    };
-
-    sg_buffer_desc vert_desc = {};
-    vert_desc.data           = SG_RANGE(vertices);
-    
-    sg_buffer_desc idx_desc     = {};
-    idx_desc.usage.index_buffer = true;
-    idx_desc.data               = SG_RANGE(indices);
-
-    s_renderer.defaults.quad_mesh = asset_group_get_mesh(asset_group_push_mesh(s_renderer.group_id, vert_desc, idx_desc, 6, {}));
-  }
-  
-  //
-  // Skybox mesh init
-  // 
-  {
-    f32 vertices[] = {
-      -1.0f, -1.0f, -1.0f,
-       1.0f, -1.0f, -1.0f,
-       1.0f,  1.0f, -1.0f,
-      -1.0f,  1.0f, -1.0f,
-
-      -1.0f, -1.0f,  1.0f,
-       1.0f, -1.0f,  1.0f,
-       1.0f,  1.0f,  1.0f,
-      -1.0f,  1.0f,  1.0f,
-
-      -1.0f, -1.0f, -1.0f,
-      -1.0f,  1.0f, -1.0f,
-      -1.0f,  1.0f,  1.0f,
-      -1.0f, -1.0f,  1.0f,
-
-       1.0f, -1.0f, -1.0f,
-       1.0f,  1.0f, -1.0f,
-       1.0f,  1.0f,  1.0f,
-       1.0f, -1.0f,  1.0f,
-
-      -1.0f, -1.0f, -1.0f,
-      -1.0f, -1.0f,  1.0f,
-       1.0f, -1.0f,  1.0f,
-       1.0f, -1.0f, -1.0f,
-
-      -1.0f,  1.0f, -1.0f,
-      -1.0f,  1.0f,  1.0f,
-       1.0f,  1.0f,  1.0f,
-       1.0f,  1.0f, -1.0f,
-    };
-
-    u16 indices[] = {
-      0,  1,  2,  
-      0,  2,  3,
-      6,  5,  4, 
-      7,  6,  4,
-      8,  9,  10,  
-      8,  10, 11,
-      14, 13, 12,  
-      15, 14, 12,
-      16, 17, 18,  
-      16, 18, 19,
-      22, 21, 20,  
-      23, 22, 20
-    };
-    
-    sg_buffer_desc vert_desc = {};
-    vert_desc.data           = SG_RANGE(vertices);
-    
-    sg_buffer_desc idx_desc     = {};
-    idx_desc.usage.index_buffer = true;
-    idx_desc.data               = SG_RANGE(indices);
-
-    s_renderer.defaults.skybox_mesh = asset_group_get_mesh(asset_group_push_mesh(s_renderer.group_id, vert_desc, idx_desc, 36, {}));
-  }
-
   // 
   // Billboard mesh init 
   //
@@ -497,17 +410,15 @@ static void init_queues() {
   //
   {
     sg_pipeline_desc pipe_desc = {};
-    
+   
+    pipe_desc.cull_mode           = SG_CULLMODE_NONE;
     pipe_desc.depth.compare       = SG_COMPAREFUNC_LESS_EQUAL;
-    pipe_desc.depth.write_enabled = true;
+    pipe_desc.depth.write_enabled = false;
 
     pipe_desc.shader       = asset_group_get_shader(s_renderer.shaders[SHADER_SKYBOX]); 
     pipe_desc.sample_count = window_get_samples_count(s_renderer.window);
     
     pipe_desc.colors[0].pixel_format = SG_PIXELFORMAT_RGBA16F;
-
-    pipe_desc.layout.attrs[0].format = SG_VERTEXFORMAT_FLOAT3; // Position
-    pipe_desc.index_type             = SG_INDEXTYPE_UINT16;
 
     s_renderer.queues[RENDER_QUEUE_SKYBOX].pipeline = sg_make_pipeline(pipe_desc);
   }
@@ -795,16 +706,12 @@ void renderer_prepare() {
   if(skybox) {
     s_renderer.frame_data.u_ambient_color = skybox->ambient_color;
 
-    Mesh& skybox_mesh = s_renderer.defaults.skybox_mesh; 
     sg_bindings bind  = {};
-
-    bind.vertex_buffers[0] = skybox_mesh.vertex_buffer;
-    bind.index_buffer      = skybox_mesh.index_buffer; 
 
     bind.views[0]    = skybox->cubemap.view;
     bind.samplers[0] = skybox->cubemap.sampler;
 
-    s_renderer.queues[RENDER_QUEUE_SKYBOX].entries.emplace_back(bind, skybox_mesh.elements_count);
+    s_renderer.queues[RENDER_QUEUE_SKYBOX].entries.emplace_back(bind);
   }
 
   // Update the directional light

@@ -85,14 +85,14 @@ bool app_init(const freya::Args& args, freya::Window* window) {
   {
     freya::EntityDesc entt_desc = {
       .position = freya::Vec3(10.0f, 0.0f, 10.0f),
-      .rotation = freya::quat_angle_axis(freya::Vec3(1.0f, 0.0f, 0.0f), FREYA_TO_RADIANS(0.0f)),
-      .scale    = freya::Vec3(0.1f),
+      .rotation = freya::quat_angle_axis(freya::Vec3(1.0f, 0.0f, 0.0f), FREYA_TO_RADIANS(-90.0f)),
+      .scale    = freya::Vec3(1.0f),
 
-      .tag = "Behlit",
+      .tag = "PS1",
     };
 
     s_app.model_entt = freya::entity_create(s_app.world, entt_desc);
-    freya::entity_add_model(s_app.world, s_app.model_entt, freya::asset_group_get_id(s_app.group_id, "behelit"));
+    freya::entity_add_model(s_app.world, s_app.model_entt, freya::asset_group_get_id(s_app.group_id, "ps1"));
   }
 
   // Point light init

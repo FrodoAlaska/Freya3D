@@ -5,11 +5,11 @@
 - Renderer
     - [x] Shadows 
     - [x] Post-process effects (bloom, blur, etc...)
-    - [] Frustrum culling (and maybe look into acceleration spatial structures)
     - [] IBL (Image-Based Lighting)
+    - [] Frustrum culling (and maybe look into acceleration spatial structures)
 
 - Physics 
-    - [] Box3D or Jolt?
+    - [x] Integrate Jolt
 
 ## Immediate 
 

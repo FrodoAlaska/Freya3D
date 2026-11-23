@@ -69,6 +69,9 @@ set(FREYA_SOURCES
   
   # Noise
   ${FREYA_SRC_DIR}/noise/noise_generator.cpp
+  
+  # Physics
+  ${FREYA_SRC_DIR}/physics/jolt_backend.cpp
 )
 
 set(FREYA_HEADERS
@@ -88,6 +91,7 @@ set(FREYA_HEADERS
   ${FREYA_INCLUDE_DIR}/freya_math.h
   ${FREYA_INCLUDE_DIR}/freya_memory.h
   ${FREYA_INCLUDE_DIR}/freya_noise.h
+  ${FREYA_INCLUDE_DIR}/freya_physics.h
   ${FREYA_INCLUDE_DIR}/freya_render.h
   ${FREYA_INCLUDE_DIR}/freya_threads.h
   ${FREYA_INCLUDE_DIR}/freya_timer.h
