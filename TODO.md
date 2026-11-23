@@ -10,6 +10,8 @@
 
 - Physics 
     - [x] Integrate Jolt
+    - [x] Add to the ECS 
+    - [] Add to the GUI (both the world settings and the body settings)
 
 ## Immediate 
 

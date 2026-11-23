@@ -45,6 +45,14 @@ const EntityID ENTITY_NULL = entt::null;
 /// Called when the timer of `entt` has runout, passing in `user_data`.
 using OnTimerRunoutFn = std::function<void(EntityWorld& world, EntityID& entt, void* user_data)>;
 
+/// Called when the physics body of `entt` is collided with `other` in the physics world, 
+/// passing in the generated `normal` from the collision, and `user_data`.
+using OnCollisionFn   = std::function<void(EntityWorld& world, 
+                                           EntityID& entt, 
+                                           EntityID& other, 
+                                           const Vec3& normal, 
+                                           void* user_data)>;
+
 /// Callbacks
 /// ----------------------------------------------------------------------
 
@@ -176,6 +184,54 @@ struct BillboardComponent {
 /// ----------------------------------------------------------------------
 
 /// ----------------------------------------------------------------------
+/// StaticBodyComponent
+struct StaticBodyComponent {
+  /// The internal handle of the physics body, 
+  /// to be used with `physics_body_*` functions.
+  PhysicsBody* body = nullptr; 
+
+  /// Function pointers that will be called either 
+  /// on collision enter or collision exit.
+  
+  OnCollisionFn enter_func = nullptr;
+  OnCollisionFn exit_func  = nullptr;
+};
+/// StaticBodyComponent
+/// ----------------------------------------------------------------------
+
+/// ----------------------------------------------------------------------
+/// DynamicBodyComponent
+struct DynamicBodyComponent {
+  /// The internal handle of the physics body, 
+  /// to be used with `physics_body_*` functions.
+  PhysicsBody* body = nullptr; 
+
+  /// Function pointers that will be called either 
+  /// on collision enter or collision exit.
+  
+  OnCollisionFn enter_func = nullptr;
+  OnCollisionFn exit_func  = nullptr;
+};
+/// DynamicBodyComponent
+/// ----------------------------------------------------------------------
+
+/// ----------------------------------------------------------------------
+/// CharacterComponent
+struct CharacterComponent {
+  /// The internal handle of the character body, 
+  /// to be used with `character_body_*` functions.
+  Character* character = nullptr; 
+
+  /// Function pointers that will be called either 
+  /// on collision enter or collision exit.
+  
+  OnCollisionFn enter_func = nullptr;
+  OnCollisionFn exit_func  = nullptr;
+};
+/// CharacterComponent
+/// ----------------------------------------------------------------------
+
+/// ----------------------------------------------------------------------
 /// EntityWorld functions
 
 /// Clear (and thereby destroy) the given `world` of any 
@@ -297,6 +353,45 @@ FREYA_API ModelComponent& entity_add_model(EntityWorld& world, EntityID& entt, c
 FREYA_API BillboardComponent& entity_add_billboard(EntityWorld& world, 
                                                    EntityID& entt, 
                                                    const AssetID& texture_id);
+
+/// A helper function to add a static body to `entt`, using the information 
+/// in `desc`, and `enter_func`, and `exit_func`, to call later on collision events. 
+///
+/// @NOTE: The position, rotation, type, and user data of the given `desc` will be
+/// set inside the function using the transform of `entt` and its ID respectively.
+/// The type, too, will be set as `PHYSICS_BODY_STATIC`.
+/// However, the rest of the memebers of `desc` must be filled by the caller.
+FREYA_API StaticBodyComponent& entity_add_static_body(EntityWorld& world, 
+                                                      EntityID& entt, 
+                                                      PhysicsBodyDesc& desc, 
+                                                      const OnCollisionFn& enter_func = nullptr, 
+                                                      const OnCollisionFn& exit_func  = nullptr);
+
+/// A helper function to add a dynamic body to `entt`, using the information 
+/// in `desc`, and `enter_func`, and `exit_func`, to call later on collision events. 
+///
+/// @NOTE: The position, rotation, and user data of the given `desc` will be
+/// set inside the function using the transform of `entt` and its ID respectively.
+/// However, the rest of the memebers of `desc` must be filled by the caller.
+///
+/// Important to note that the type of the body MUST be either `PHYSICS_BODY_DYNAMIC` or `PHYSICS_BODY_KINEMATIC`.
+FREYA_API DynamicBodyComponent& entity_add_dynamic_body(EntityWorld& world, 
+                                                        EntityID& entt, 
+                                                        PhysicsBodyDesc& desc, 
+                                                        const OnCollisionFn& enter_func = nullptr, 
+                                                        const OnCollisionFn& exit_func  = nullptr);
+
+/// A helper function to add a character body to `entt`, using the information 
+/// in `desc`, and `coll_func` to call later on collision events. 
+///
+/// @NOTE: The position, rotation, and user data of the given `desc` will be
+/// set inside the function using the transform of `entt` and its ID respectively.
+/// However, the rest of the memebers of `desc` must be filled by the caller.
+FREYA_API CharacterComponent& entity_add_character_body(EntityWorld& world, 
+                                                        EntityID& entt, 
+                                                        CharacterBodyDesc& desc, 
+                                                        const OnCollisionFn& enter_func = nullptr, 
+                                                        const OnCollisionFn& exit_func  = nullptr);
 
 /// Retrieve a reference to a generic component `Comp` from `entt` that lives in the given `world`.
 ///

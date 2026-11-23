@@ -300,6 +300,23 @@ void entity_destroy(EntityWorld& world, EntityID& entt) {
     NoiseGenerator* gen = entity_get_component<NoiseGenerator*>(world, entt);
     noise_generator_destroy(gen);
   }
+  
+  if(entity_has_component<StaticBodyComponent>(world, entt)) {
+    StaticBodyComponent& body = entity_get_component<StaticBodyComponent>(world, entt);
+    physics_world_remove_and_destroy_body(&body.body);
+  }
+  
+  if(entity_has_component<DynamicBodyComponent>(world, entt)) {
+    DynamicBodyComponent& body = entity_get_component<DynamicBodyComponent>(world, entt);
+    physics_world_remove_and_destroy_body(&body.body);
+  }
+  
+  if(entity_has_component<CharacterComponent>(world, entt)) {
+    CharacterComponent& body = entity_get_component<CharacterComponent>(world, entt);
+    
+    physics_world_remove_character(body.character);
+    character_body_destroy(&body.character);
+  }
 
   // Destroy the entity in the world
   world.destroy(entt); 
@@ -452,6 +469,54 @@ BillboardComponent& entity_add_billboard(EntityWorld& world,
   
   // Done!
   return world.emplace<BillboardComponent>(entt, texture);
+}
+
+StaticBodyComponent& entity_add_static_body(EntityWorld& world, 
+                                            EntityID& entt, 
+                                            PhysicsBodyDesc& desc, 
+                                            const OnCollisionFn& enter_func, 
+                                            const OnCollisionFn& exit_func) {
+  Transform& transform = world.get<Transform>(entt);
+
+  desc.position  = transform._position;
+  desc.rotation  = transform._rotation;
+  desc.type      = PHYSICS_BODY_STATIC;
+  desc.user_data = (u64)entt;
+
+  PhysicsBody* body = physics_world_create_and_add_body(desc);
+  return world.emplace<StaticBodyComponent>(entt, body, enter_func, exit_func);
+}
+
+DynamicBodyComponent& entity_add_dynamic_body(EntityWorld& world, 
+                                              EntityID& entt, 
+                                              PhysicsBodyDesc& desc, 
+                                              const OnCollisionFn& enter_func, 
+                                              const OnCollisionFn& exit_func) {
+  Transform& transform = world.get<Transform>(entt);
+
+  desc.position  = transform._position;
+  desc.rotation  = transform._rotation;
+  desc.user_data = (u64)entt;
+
+  PhysicsBody* body = physics_world_create_and_add_body(desc);
+  return world.emplace<DynamicBodyComponent>(entt, body, enter_func, exit_func);
+}
+
+CharacterComponent& entity_add_character_body(EntityWorld& world, 
+                                              EntityID& entt, 
+                                              CharacterBodyDesc& desc, 
+                                              const OnCollisionFn& enter_func,
+                                              const OnCollisionFn& exit_func) {
+  Transform& transform = world.get<Transform>(entt);
+
+  desc.position  = transform._position;
+  desc.rotation  = transform._rotation;
+  desc.user_data = (u64)entt;
+
+  Character* character = character_body_create(desc);
+  physics_world_add_character(character);
+
+  return world.emplace<CharacterComponent>(entt, character, enter_func, exit_func);
 }
 
 /// EntityID functions
