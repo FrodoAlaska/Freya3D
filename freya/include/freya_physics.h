@@ -445,14 +445,14 @@ FREYA_API void physics_world_init(const PhysicsWorldDesc& desc);
 /// Shutdown the physics world, reclaiming any allocated memory in the process.
 FREYA_API void physics_world_shutdown();
 
-/// Step through the physics simulation every frame, using the given `delta_time` and `collision_steps`.
+/// Step through the physics simulation every frame, using the given `collision_steps`.
 ///
 /// The `collision_steps` parametar determines the number of iterations to go through a "physics step", 
 /// which consists of collision detection followed by numerical integration.
 /// The higher the value, the more accurate the physics is, but the more performance will suffer.
 ///
 /// @NOTE: The `collision_steps` parametar is set to `1` by default.
-FREYA_API void physics_world_step(const f32 delta_time, const i32 collision_steps = 1);
+FREYA_API void physics_world_step(const i32 collision_steps = 1);
 
 /// Optimize the broadphase of the physics system. This call is only needed if 
 /// a batch of bodies have been added to the world prior to `physics_world_step`.
@@ -529,11 +529,20 @@ FREYA_API void physics_world_set_safe_mode(const bool safe);
 /// Set the gravity of the physics world to the given `gravity`.
 FREYA_API void physics_world_set_gravity(const Vec3& gravity);
 
+/// Set the fixed timestep of the physics engine. 
+///
+/// @NOTE: This will influence the speed of the physics simulation.
+/// By default, it is set to `1.0f`.
+FREYA_API void physics_world_set_fixed_timestep(f32 timestep);
+
 /// Set the internal collision relationship between the layers.
 FREYA_API void physics_world_set_layers_matrix(PhysicsLayersMatrix matrix);
 
 /// Retrieve the current gravity value of the physics world.
 FREYA_API Vec3 physics_world_get_gravity();
+
+/// Retrieve the current set fixed timestep of the physics engine.
+FREYA_API f32 physics_world_get_fixed_timestep();
 
 /// Toggle "pause" mode either on or off, depending on the current state. 
 /// Pause mode will simply stop updating the physics world, which prompts 

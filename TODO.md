@@ -11,6 +11,7 @@
 - Physics 
     - [x] Integrate Jolt
     - [x] Add to the ECS 
+    - [x] Add an inner variable delta time in the physics engine
     - [] Add to the GUI (both the world settings and the body settings)
 
 ## Immediate 

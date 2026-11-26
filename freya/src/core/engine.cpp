@@ -48,6 +48,7 @@ static bool on_app_quit(const Event& event, const void* dispatcher, const void* 
 static void start_shutdown() {
   CHECK_VALID_CALLBACK(s_engine.app_desc.shutdown_fn);
 
+  physics_world_shutdown();
   audio_device_shutdown();
   asset_manager_shutdown();
   
@@ -62,6 +63,8 @@ static void update_and_render() {
   window_poll_events(s_engine.window);
 
   // Update
+  
+  physics_world_step();
   CHECK_VALID_CALLBACK(s_engine.app_desc.update_fn, clock_get_delta_time());
 
   // Render 
@@ -169,6 +172,16 @@ i32 engine_run(const AppDesc& desc) {
 
   // Audio init
   audio_device_init(nullptr);
+  
+  // Physics world init
+
+  PhysicsWorldDesc world_desc{};
+  world_desc.layers_matrix[PHYSICS_OBJECT_LAYER_0][0] = PHYSICS_OBJECT_LAYER_0;
+  world_desc.layers_matrix[PHYSICS_OBJECT_LAYER_0][1] = PHYSICS_OBJECT_LAYER_1;
+  world_desc.layers_matrix[PHYSICS_OBJECT_LAYER_1][0] = PHYSICS_OBJECT_LAYER_1;
+  world_desc.layers_matrix[PHYSICS_OBJECT_LAYER_1][1] = PHYSICS_OBJECT_LAYER_0;
+
+  physics_world_init(world_desc);
 
   // Check for any command line arguments
   

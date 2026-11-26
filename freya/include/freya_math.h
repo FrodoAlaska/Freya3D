@@ -380,6 +380,9 @@ FREYA_API const Vec3 vec3_rotate(const Vec3& vec, const f32 angle);
 /// Returns the string representation of `vec`
 FREYA_API const String vec3_to_string(const Vec3& vec);
 
+/// Check if the given `v1` is equal to `v2`.
+FREYA_API bool vec3_is_equal(const Vec3& v1, const Vec3& v2);
+
 /// Vec3 functions
 ///---------------------------------------------------------------------------------------------------------------------
 
@@ -546,6 +549,9 @@ FREYA_API const Mat4 quat_to_mat4(const Quat& q);
 /// Convert the given `q` to a `Vec3` representing an euler angle. 
 /// The resulting angles will be expressed in radians.
 FREYA_API const Vec3 quat_to_euler(const Quat& q);
+
+/// Check if the given `q1` is exactly equal to `q2`. 
+FREYA_API bool quat_is_equal(const Quat& q1, const Quat& q2);
 
 /// Math Quat functions
 ///---------------------------------------------------------------------------------------------------------------------

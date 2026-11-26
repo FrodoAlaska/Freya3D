@@ -117,6 +117,10 @@ const String vec3_to_string(const Vec3& vec) {
   return "X = " + std::to_string(vec.x) + ", Y = " + std::to_string(vec.y) + ", Z = " + std::to_string(vec.z);
 }
 
+bool vec3_is_equal(const Vec3& v1, const Vec3& v2) {
+  return (v1.x == v2.x) && (v1.y == v2.y) && (v1.z == v2.z);
+}
+
 /// Vec3 functions
 /// ----------------------------------------------------------------------
 

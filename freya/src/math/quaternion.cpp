@@ -51,6 +51,10 @@ const Vec3 quat_to_euler(const Quat& q) {
   return glm::eulerAngles(q);
 }
 
+bool quat_is_equal(const Quat& q1, const Quat& q2) {
+  return (q1.x == q2.x) && (q1.y == q2.y) && (q1.z == q2.z) && (q1.w == q2.w);
+}
+
 /// Quat functions
 /// ----------------------------------------------------------------------
 

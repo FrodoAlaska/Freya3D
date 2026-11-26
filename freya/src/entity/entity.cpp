@@ -27,6 +27,37 @@ void entity_world_clear(EntityWorld& world) {
 
 void entity_world_update(EntityWorld& world, const f32 delta_time) {
   FREYA_PROFILE_FUNCTION();
+  
+  // DynamicBodyComponent
+  {
+    FREYA_PROFILE_FUNCTION_NAMED("entity_world_update(DynamicBodyComponent)");
+    
+    auto view = world.view<DynamicBodyComponent, Transform>();
+    for(auto entt : view) {
+      DynamicBodyComponent& body = view.get<DynamicBodyComponent>(entt);
+      Transform& transform       = view.get<Transform>(entt);
+      
+      // Only change the position if there is a mismatch 
+       
+      Vec3 body_pos = physics_body_get_position(body.body);
+      if(!vec3_is_equal(transform._position, body_pos)) {
+        transform_translate(transform, body_pos);
+      }
+      
+      // Only change the position if there is a mismatch 
+       
+      Quat body_rot = physics_body_get_rotation(body.body);
+      if(!quat_is_equal(transform._rotation, body_pos)) {
+        transform_rotate(transform, body_rot);
+      }
+    }
+  }
+  
+  // CharacterComponent
+  {
+    FREYA_PROFILE_FUNCTION_NAMED("entity_world_update(CharacterComponent)");
+    // @TODO
+  }
 
   // SceneComponent
   {
@@ -95,13 +126,13 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
       }
 
       // Check against the entity's bounds
-    
-      if(camera_check_bounds(*main_cam, scene.bounds)) {
-        entity_add_or_replace_component<OcclusionFlag>(world, entt); 
-      }
-      else {
-        world.remove<OcclusionFlag>(entt);
-      }
+      // @TODO (Camera/frustum culling) 
+      // if(camera_check_bounds(*main_cam, scene.bounds)) {
+      //   entity_add_or_replace_component<OcclusionFlag>(world, entt); 
+      // }
+      // else {
+      //   world.remove<OcclusionFlag>(entt);
+      // }
     }
   } 
   

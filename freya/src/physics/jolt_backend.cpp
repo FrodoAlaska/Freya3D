@@ -55,6 +55,14 @@ namespace freya { // Start of freya
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
+/// Consts
+
+const f64 PHYSICS_FIXED_DELTA_TIME = 1 / 60.0;
+
+/// Consts
+///---------------------------------------------------------------------------------------------------------------------
+
+///---------------------------------------------------------------------------------------------------------------------
 /// Private functions declarations
 
 static inline Vec3 jph_vec3_to_vec3(const JPH::Vec3& vec);
@@ -211,6 +219,9 @@ struct PhysicsWorld {
 
   f32 collision_tolerance = 0.05f;
   bool is_paused          = false;
+  
+  f32 speed    = 1.0f;
+  f32 timestep = PHYSICS_FIXED_DELTA_TIME;
 };
 
 static PhysicsWorld* s_world;
@@ -393,15 +404,26 @@ void physics_world_shutdown() {
   delete s_world;
 }
  
-void physics_world_step(const f32 delta_time, const i32 collision_steps) {
+void physics_world_step(const i32 collision_steps) {
   FREYA_PROFILE_FUNCTION();
 
   if(s_world->is_paused) {
     return;
   }
+  
+  // Step the physics world, using an accurate delta time
+  //
+  // @NOTE: This is taken from the amazing gafferongames: 
+  // https://gafferongames.com/post/fix_your_timestep/
+  //
+  
+  s_world->timestep = (f32)clock_get_delta_time();
+  while(s_world->timestep > 0.0) {
+    f32 dt = freya::min_float(s_world->timestep, PHYSICS_FIXED_DELTA_TIME);
+    s_world->physics_system.Update(s_world->speed * dt, collision_steps, s_world->temp_allocater, s_world->job_system);
 
-  // Update the world
-  s_world->physics_system.Update(delta_time, collision_steps, s_world->temp_allocater, s_world->job_system);
+    s_world->timestep -= dt;
+  }
 }
 
 void physics_world_optimize_broadphase() {
@@ -411,7 +433,7 @@ void physics_world_optimize_broadphase() {
 PhysicsBody* physics_world_create_body(const PhysicsBodyDesc& desc) {
   COLLIDER_CHECK(desc.collider);
   
-  PhysicsBody* nk_body = new PhysicsBody{};
+  PhysicsBody* fr_body = new PhysicsBody{};
 
   // Create the Jolt body
 
@@ -425,15 +447,15 @@ PhysicsBody* physics_world_create_body(const PhysicsBodyDesc& desc) {
   body_settings.mFriction      = desc.friction;
   body_settings.mGravityFactor = desc.gravity_factor;
   body_settings.mIsSensor      = desc.is_sensor;  
-  body_settings.mUserData      = (JPH::uint64)nk_body;
+  body_settings.mUserData      = (JPH::uint64)fr_body;
 
   // Create our body
  
-  nk_body->handle      = s_world->body_interface->CreateBody(body_settings); 
-  nk_body->collider    = (Collider*)desc.collider; 
-  nk_body->user_data   = desc.user_data;
+  fr_body->handle      = s_world->body_interface->CreateBody(body_settings); 
+  fr_body->collider    = (Collider*)desc.collider; 
+  fr_body->user_data   = desc.user_data;
 
-  return nk_body;
+  return fr_body;
 }
 
 void physics_world_add_body(const PhysicsBody* body, const bool is_active) {
@@ -600,8 +622,16 @@ void physics_world_set_gravity(const Vec3& gravity) {
   s_world->physics_system.SetGravity(vec3_to_jph_vec3(gravity));
 }
 
+void physics_world_set_fixed_timestep(f32 timestep) {
+  s_world->timestep = timestep;
+}
+
 Vec3 physics_world_get_gravity() {
   return jph_vec3_to_vec3(s_world->physics_system.GetGravity());
+}
+
+f32 physics_world_get_fixed_timestep() {
+  return s_world->timestep;
 }
 
 void physics_world_toggle_paused() {
@@ -919,7 +949,7 @@ Vec3 collider_get_extents(const Collider* collider) {
 Character* character_body_create(const CharacterBodyDesc& desc) {
   COLLIDER_CHECK(desc.collider);
   
-  Character* nk_char = new Character{}; 
+  Character* fr_char = new Character{}; 
 
   // Create the Jolt character
 
@@ -937,16 +967,16 @@ Character* character_body_create(const CharacterBodyDesc& desc) {
   JPH::Ref<JPH::Character> character = new JPH::Character(settings, 
                                                           vec3_to_jph_vec3(desc.position), 
                                                           quat_to_jph_quat(desc.rotation), 
-                                                          (JPH::uint64)nk_char,
+                                                          (JPH::uint64)fr_char,
                                                           &s_world->physics_system);
 
   // Create our character
 
-  nk_char->handle    = character;
-  nk_char->user_data = desc.user_data;
-  nk_char->collider  = (Collider*)desc.collider;
+  fr_char->handle    = character;
+  fr_char->user_data = desc.user_data;
+  fr_char->collider  = (Collider*)desc.collider;
 
-  return nk_char;
+  return fr_char;
 }
 
 void character_body_destroy(Character** character) {
