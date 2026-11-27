@@ -95,7 +95,7 @@ bool app_init(const freya::Args& args, freya::Window* window) {
     freya::entity_add_mesh(s_app.world, s_app.cube_entt, mesh_id, material_id);
 
     // 
-    // Physics init 
+    // Character init 
     //
 
     // Collider init 
@@ -112,12 +112,12 @@ bool app_init(const freya::Args& args, freya::Window* window) {
       
       .collider = freya::collider_create(box_desc),
     };
-    freya::DynamicBodyComponent& body = freya::entity_add_dynamic_body(s_app.world, s_app.cube_entt, body_desc);
+    freya::entity_add_dynamic_body(s_app.world, s_app.cube_entt, body_desc);
   }
 
   // Ground init
   {
-    freya::AssetID mesh_id = freya::asset_group_push_mesh(s_app.group_id, freya::MESH_PLANE);
+    freya::AssetID mesh_id = freya::asset_group_push_mesh(s_app.group_id, freya::MESH_CUBE);
 
     freya::MaterialDesc mat_desc = {
       .name = "ground_material", 
@@ -129,7 +129,7 @@ bool app_init(const freya::Args& args, freya::Window* window) {
 
     freya::EntityDesc entt_desc = {
       .position = freya::Vec3(10.0f, -1.0f, 10.0f),
-      .scale    = freya::Vec3(12, 0.1f, 12.0f),
+      .scale    = freya::Vec3(12.0f),
 
       .tag = "Ground",
     };

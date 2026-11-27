@@ -5,14 +5,9 @@
 - Renderer
     - [x] Shadows 
     - [x] Post-process effects (bloom, blur, etc...)
+    - [] Particles (CPU, but GPU-based is going to be better) 
     - [] IBL (Image-Based Lighting)
     - [] Frustrum culling (and maybe look into acceleration spatial structures)
-
-- Physics 
-    - [x] Integrate Jolt
-    - [x] Add to the ECS 
-    - [x] Add an inner variable delta time in the physics engine
-    - [x] Add to the GUI (both the world settings and the body settings)
 
 ## Immediate 
 
@@ -47,7 +42,6 @@
 ## Future Plans
 
 - Renderer 
-    - [PRIORITY: HIGH] - Particles (CPU, but GPU-based is going to be better) 
     - [PRIORITY: HIGH] - Decals 
     - [PRIORITY: HIGH] - Ambient occlusion textures
 
@@ -58,6 +52,7 @@
       
 - Entity/scenes
     - Meshes and models should have the loaded names from the disk
+    - Maybe actually add a scene system?
 
 - Animations 
     - Do we implement 3D skeletal animations, or just use billboards for now?
