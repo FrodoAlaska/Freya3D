@@ -152,6 +152,15 @@ FREYA_API void gui_edit_skybox_component(const char* name, SkyboxComponent* skyb
 /// Add a noise generator section identified by `name` to edit the given `gen`.
 FREYA_API void gui_edit_noise_generator(const char* name, NoiseGenerator* gen);
 
+/// Add a dynamic body section identified by `name` to edit the given `body`.
+FREYA_API void gui_edit_dynamic_body(const char* name, DynamicBodyComponent* body);
+
+/// Add a static body section identified by `name` to edit the given `body`.
+FREYA_API void gui_edit_static_body(const char* name, StaticBodyComponent* body);
+
+/// Add a character section identified by `name` to edit the given `character`.
+FREYA_API void gui_edit_character(const char* name, CharacterComponent* character);
+
 /// Add an entity section identified by `name` to edit the given `entt`.
 FREYA_API void gui_edit_entity(const char* name, EntityWorld& world, EntityID& entt);
 

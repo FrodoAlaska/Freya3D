@@ -4,7 +4,6 @@
 #include "freya_input.h"
 #include "freya_event.h"
 #include "freya_render.h"
-#include "freya_physics.h"
 
 #include <GLFW/glfw3.h>
 
@@ -681,6 +680,204 @@ FREYA_API void gui_edit_noise_generator(const char* name, NoiseGenerator* gen) {
   ImGui::PopID(); 
 }
 
+void gui_edit_dynamic_body(const char* name, DynamicBodyComponent* body) {
+  ImGui::SeparatorText(name); 
+  ImGui::PushID(name); 
+
+  // Position
+  {
+    Vec3 position = physics_body_get_position(body->body);
+    if(ImGui::DragFloat3("Position", &position[0], s_gui.big_step)) {
+      physics_body_set_position(body->body, position);
+    }
+  }
+
+  // Linear velocity
+  {
+    Vec3 linear = physics_body_get_linear_velocity(body->body);
+    if(ImGui::DragFloat3("Linear velocity", &linear[0], s_gui.big_step)) {
+      physics_body_set_linear_velocity(body->body, linear);
+    }
+  }
+
+  // Angular velocity
+  {
+    Vec3 angular = physics_body_get_angular_velocity(body->body);
+    if(ImGui::DragFloat3("Angular velocity", &angular[0], s_gui.big_step)) {
+      physics_body_set_angular_velocity(body->body, angular);
+    }
+  }
+
+  // Active
+  {
+    bool active = physics_body_is_active(body->body);
+    if(ImGui::Checkbox("Active", &active)) {
+      physics_body_set_active(body->body, active);
+    }
+  }
+
+  // Layer
+  {
+    i32 current_layer   = (i32)physics_body_get_layer(body->body);
+    const char* options = "Layer 0\0Layer 1\0Layer 2\0Layer 3\0Layer 4\0Layer 5\0Layer 6\0Layer 7\0 Layer 8\0Layer 9\0\0";
+
+    if(ImGui::Combo("Layer", &current_layer, options)) {
+      physics_body_set_layer(body->body, (PhysicsObjectLayer)current_layer);
+    }
+  }
+
+  // Body type
+  {
+    PhysicsBodyType body_type = physics_body_get_type(body->body);
+  
+    i32 current_type    = (i32)body_type;
+    const char* options = "Dynamic\0Kinematic\0\0";
+
+    if(ImGui::Combo("Type", &current_type, options)) {
+      physics_body_set_type(body->body, (PhysicsBodyType)current_type);
+    }
+  }
+
+  // Restitution
+  {
+    f32 restitution = physics_body_get_restitution(body->body);
+    if(ImGui::DragFloat("Restitution", &restitution, s_gui.small_step, 0.0f, 1.0f)) {
+      physics_body_set_restitution(body->body, restitution);
+    }
+  }
+  
+  // Friction
+  {
+    f32 friction = physics_body_get_friction(body->body);
+    if(ImGui::DragFloat("Friction", &friction, s_gui.small_step, 0.0f, 1.0f)) {
+      physics_body_set_friction(body->body, friction);
+    }
+  }
+  
+  // Gravity factor
+  {
+    f32 factor = physics_body_get_gravity_factor(body->body);
+    if(ImGui::DragFloat("Gravity factor", &factor, s_gui.big_step)) {
+      physics_body_set_gravity_factor(body->body, factor);
+    }
+  }
+
+  ImGui::PopID();
+}
+
+void gui_edit_static_body(const char* name, StaticBodyComponent* body) {
+  ImGui::SeparatorText(name); 
+  ImGui::PushID(name); 
+
+  // Position
+  {
+    Vec3 position = physics_body_get_position(body->body);
+    if(ImGui::DragFloat3("Position", &position[0], s_gui.big_step)) {
+      physics_body_set_position(body->body, position);
+    }
+  }
+
+  // Active
+  {
+    bool active = physics_body_is_active(body->body);
+    if(ImGui::Checkbox("Active", &active)) {
+      physics_body_set_active(body->body, active);
+    }
+  }
+
+  // Layer
+  {
+    i32 current_layer   = (i32)physics_body_get_layer(body->body);
+    const char* options = "Layer 0\0Layer 1\0Layer 2\0Layer 3\0Layer 4\0Layer 5\0Layer 6\0Layer 7\0 Layer 8\0Layer 9\0\0";
+
+    if(ImGui::Combo("Layer", &current_layer, options)) {
+      physics_body_set_layer(body->body, (PhysicsObjectLayer)current_layer);
+    }
+  }
+
+  // Restitution
+  {
+    f32 restitution = physics_body_get_restitution(body->body);
+    if(ImGui::DragFloat("Restitution", &restitution, s_gui.small_step, 0.0f, 1.0f)) {
+      physics_body_set_restitution(body->body, restitution);
+    }
+  }
+  
+  // Friction
+  {
+    f32 friction = physics_body_get_friction(body->body);
+    if(ImGui::DragFloat("Friction", &friction, s_gui.small_step, 0.0f, 1.0f)) {
+      physics_body_set_friction(body->body, friction);
+    }
+  }
+
+  ImGui::PopID();
+}
+
+void gui_edit_character(const char* name, CharacterComponent* character) {
+  ImGui::SeparatorText(name); 
+  ImGui::PushID(name); 
+
+  // Position
+  {
+    Vec3 position = character_body_get_position(character->character);
+    if(ImGui::DragFloat3("Position", &position[0], s_gui.big_step)) {
+      character_body_set_position(character->character, position);
+    }
+  }
+
+  // Linear velocity
+  {
+    Vec3 linear = character_body_get_linear_velocity(character->character);
+    if(ImGui::DragFloat3("Linear velocity", &linear[0], s_gui.big_step)) {
+      character_body_set_linear_velocity(character->character, linear);
+    }
+  }
+
+  // Layer
+  {
+    i32 current_layer   = (i32)character_body_get_layer(character->character);
+    const char* options = "Layer 0\0Layer 1\0Layer 2\0Layer 3\0Layer 4\0Layer 5\0Layer 6\0Layer 7\0 Layer 8\0Layer 9\0\0";
+
+    if(ImGui::Combo("Layer", &current_layer, options)) {
+      character_body_set_layer(character->character, (PhysicsObjectLayer)current_layer);
+    }
+  }
+
+  // Slop angle
+  {
+    f32 slope_angle = character_body_get_slope_angle(character->character) * RAD2DEG;
+    if(ImGui::DragFloat("Slope angle (Degrees)", &slope_angle, s_gui.big_step)) {
+      character_body_set_slope_angle(character->character, slope_angle * DEG2RAD);
+    }
+  }
+
+  // Ground state
+  {
+    String state_string      = "On ground";
+    GroundState ground_state = character_body_query_ground_state(character->character);
+ 
+    switch(ground_state) {
+      case GROUND_STATE_ON_GROUND:
+        state_string = "On ground";
+        break;
+      case GROUND_STATE_ON_STEEP_GROUND:
+        state_string = "On steep ground";
+        break;
+      case GROUND_STATE_NOT_SUPPORTED:
+        state_string = "Not supported";
+        break;
+      case GROUND_STATE_IN_AIR:
+        state_string = "In air";
+        break;
+    }
+
+    ImGui::Text("Ground state: %s", state_string.c_str());
+  }
+  
+  ImGui::PopID();
+}
+
 void gui_edit_entity(const char* name, EntityWorld& world, EntityID& entt) {
   ImGui::SeparatorText(name); 
   ImGui::PushID(name); 
@@ -776,6 +973,39 @@ void gui_edit_entity(const char* name, EntityWorld& world, EntityID& entt) {
     if(ImGui::TreeNode("Noise generator")) {
       NoiseGenerator* gen = entity_get_component<NoiseGenerator*>(world, entt);
       gui_edit_noise_generator("", gen);
+
+      ImGui::TreePop();
+    }
+  }
+
+  // Dynamic body
+
+  if(entity_has_component<DynamicBodyComponent>(world, entt)) {
+    if(ImGui::TreeNode("Dynamic body")) {
+      DynamicBodyComponent& body = entity_get_component<DynamicBodyComponent>(world, entt);
+      gui_edit_dynamic_body("", &body);
+
+      ImGui::TreePop();
+    }
+  }
+
+  // Static body
+
+  if(entity_has_component<StaticBodyComponent>(world, entt)) {
+    if(ImGui::TreeNode("Static body")) {
+      StaticBodyComponent& body = entity_get_component<StaticBodyComponent>(world, entt);
+      gui_edit_static_body("", &body);
+
+      ImGui::TreePop();
+    }
+  }
+
+  // Character
+
+  if(entity_has_component<CharacterComponent>(world, entt)) {
+    if(ImGui::TreeNode("Character")) {
+      CharacterComponent& character = entity_get_component<CharacterComponent>(world, entt);
+      gui_edit_character("", &character);
 
       ImGui::TreePop();
     }
