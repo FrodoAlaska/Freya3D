@@ -623,7 +623,7 @@ void physics_world_set_gravity(const Vec3& gravity) {
 }
 
 void physics_world_set_fixed_timestep(f32 timestep) {
-  s_world->timestep = timestep;
+  s_world->speed = timestep;
 }
 
 Vec3 physics_world_get_gravity() {
@@ -631,7 +631,7 @@ Vec3 physics_world_get_gravity() {
 }
 
 f32 physics_world_get_fixed_timestep() {
-  return s_world->timestep;
+  return s_world->speed;
 }
 
 void physics_world_toggle_paused() {

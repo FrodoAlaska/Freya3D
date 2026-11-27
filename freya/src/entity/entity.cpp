@@ -56,7 +56,29 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
   // CharacterComponent
   {
     FREYA_PROFILE_FUNCTION_NAMED("entity_world_update(CharacterComponent)");
-    // @TODO
+    
+    auto view = world.view<CharacterComponent, Transform>();
+    for(auto entt : view) {
+      CharacterComponent& body = view.get<CharacterComponent>(entt);
+      Transform& transform     = view.get<Transform>(entt);
+     
+      // Update the character
+      character_body_update(body.character);
+      
+      // Only change the position if there is a mismatch 
+       
+      Vec3 body_pos = character_body_get_position(body.character);
+      if(!vec3_is_equal(transform._position, body_pos)) {
+        transform_translate(transform, body_pos);
+      }
+      
+      // Only change the position if there is a mismatch 
+       
+      Quat body_rot = character_body_get_rotation(body.character);
+      if(!quat_is_equal(transform._rotation, body_pos)) {
+        transform_rotate(transform, body_rot);
+      }
+    }
   }
 
   // SceneComponent

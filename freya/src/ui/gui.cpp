@@ -4,6 +4,7 @@
 #include "freya_input.h"
 #include "freya_event.h"
 #include "freya_render.h"
+#include "freya_physics.h"
 
 #include <GLFW/glfw3.h>
 
@@ -183,81 +184,23 @@ const bool gui_is_active() {
   return s_gui.is_active;
 }
 
-void gui_renderer_info() {
-  if(!gui_begin_panel("Renderer Info")) {
-    gui_end_panel();
-    return;
-  }
- 
-  // Clear color
- 
-  Vec4 clear_color = renderer_get_clear_color();
-  bool is_picked   = ImGui::ColorPicker4("Clear color", &clear_color[0], ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_NoSmallPreview);
-
-  if(is_picked) {
-    renderer_set_clear_color(clear_color);
-  }
-
-  // Gamma 
-
-  f32 gamma = renderer_get_gamma();
-  if(ImGui::DragFloat("Gamma", &gamma, s_gui.small_step, 1.0f, 2.6f)) {
-    renderer_set_gamma(gamma);
-  }
-
-  gui_end_panel();
-}
-
-void gui_window_info() {
-  if(!gui_begin_panel("Window")) {
-    gui_end_panel();
-    return;
-  }
- 
-  // Title
- 
-  String window_title = window_get_title(s_gui.window);
-  if(ImGui::InputText("Title", &window_title)) {
-    window_set_title(s_gui.window, window_title.c_str());
-  }
- 
-  // Size 
-  
-  IVec2 window_size = window_get_size(s_gui.window);
-  if(ImGui::SliderInt2("Size", &window_size[0], 0, 1920)) {
-    window_set_size(s_gui.window, window_size);
-  }
-
-  // Position 
-  
-  IVec2 window_pos = window_get_position(s_gui.window);
-  if(ImGui::SliderInt2("Position", &window_pos[0], 0, 1920)) {
-    window_set_position(s_gui.window, window_pos);
-  }
-
-  // Fullscreen 
-
-  bool is_fullscreen = window_is_fullscreen(s_gui.window);
-  if(ImGui::Checkbox("Fullscreen", &is_fullscreen)) {
-    window_set_fullscreen(s_gui.window, is_fullscreen);
-  }
-
-  gui_end_panel();
-}
-
 void gui_debug_info() {
   if(!gui_begin_panel("Debug Info")) {
     gui_end_panel();
     return;
   }
 
+  //
   // FPS 
+  //
   {
     ImGui::Text("FPS: %.3lf", clock_get_fps());
     ImGui::Separator();
   }
 
+  //
   // Mouse
+  //
   { 
     if(ImGui::CollapsingHeader("Mouse")) {
       Vec2 mouse_pos    = input_mouse_position();
@@ -268,7 +211,9 @@ void gui_debug_info() {
     } 
   }
 
+  //
   // Gamepad
+  //
   {
     if(ImGui::CollapsingHeader("Gamepads")) {
       for(sizei i = JOYSTICK_ID_0; i < JOYSTICK_ID_LAST; i++) {
@@ -297,7 +242,9 @@ void gui_debug_info() {
     }
   }
 
+  //
   // Memory
+  //
   { 
     if(ImGui::CollapsingHeader("Memory")) {
       ImGui::Text("Allocations: %zu", memory_get_allocations_count());
@@ -308,7 +255,23 @@ void gui_debug_info() {
     } 
   }
 
+  //
+  // Window 
+  //
+  {
+    if(ImGui::CollapsingHeader("Window")) {
+      // Fullscreen 
+
+      bool is_fullscreen = window_is_fullscreen(s_gui.window);
+      if(ImGui::Checkbox("Fullscreen", &is_fullscreen)) {
+        window_set_fullscreen(s_gui.window, is_fullscreen);
+      }
+    }
+  }
+  
+  //
   // Renderer
+  //
   {
     if(ImGui::CollapsingHeader("Renderer")) {
       // Clear color
@@ -332,7 +295,7 @@ void gui_debug_info() {
       }
 
       // Bloom
-     
+         
       ImGui::SeparatorText("Bloom settings");
 
       f32 intensity = renderer_get_bloom_intensity();
@@ -340,6 +303,34 @@ void gui_debug_info() {
         renderer_set_bloom_intensity(intensity);
       }
     }
+  }
+  
+  //
+  // Physics world 
+  //
+  {
+    if(ImGui::CollapsingHeader("Physics")) {
+      // Gravity 
+
+      Vec3 gravity = physics_world_get_gravity();
+      if(ImGui::DragFloat3("Gravity", &gravity[0], s_gui.big_step)) {
+        physics_world_set_gravity(gravity);
+      }
+
+      // Paused
+
+      bool paused = physics_world_is_paused();
+      if(ImGui::Checkbox("Paused", &paused)) {
+        physics_world_toggle_paused();
+      }
+
+      // Timestep 
+
+      f32 timestep = physics_world_get_fixed_timestep();
+      if(ImGui::DragFloat("Fixed timestep", &timestep, s_gui.small_step, 0.0f)) {
+        physics_world_set_fixed_timestep(timestep);
+      }
+    } 
   }
 
   gui_end_panel();

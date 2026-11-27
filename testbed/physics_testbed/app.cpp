@@ -188,7 +188,7 @@ void app_update(freya::f32 dt) {
     
   if(freya::input_key_pressed(freya::KEY_SPACE)) {
     freya::DynamicBodyComponent& body = freya::entity_get_component<freya::DynamicBodyComponent>(s_app.world, s_app.cube_entt);
-    freya::physics_body_apply_linear_velocity(body.body, freya::Vec3(0.0f, 20.0f, 0.0)); 
+    freya::physics_body_apply_linear_velocity(body.body, freya::Vec3(0.0f, 10.0f, 0.0)); 
   }
 
   // Update

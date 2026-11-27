@@ -116,12 +116,6 @@ FREYA_API const bool gui_is_active();
 /// Returns `true` if the GUI is currently focused or capturing the mouse. 
 FREYA_API const bool gui_is_focused();
 
-/// Draw a preset panel with all of the renderer information.
-FREYA_API void gui_renderer_info();
-
-/// Draw a preset panel with all of the window information.
-FREYA_API void gui_window_info();
-
 /// Draw a preset panel with all of the debug information.
 FREYA_API void gui_debug_info();
 
