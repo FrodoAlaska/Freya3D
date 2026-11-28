@@ -467,9 +467,9 @@ static void render_queue_mesh(RenderQueue& queue, Camera& camera, MeshComponent&
 
   // Queue up the transforms of the instances alongside the entity's transform
 
-  queue.transforms.emplace_back(scene.transform);
+  queue.transforms.emplace_back(scene.world_transform);
   for(auto& entt : scene.instances) {
-    queue.transforms.emplace_back(entity_get_component<SceneComponent>(*s_renderer.world, entt).transform);
+    queue.transforms.emplace_back(entity_get_component<SceneComponent>(*s_renderer.world, entt).world_transform);
   }
   
   // Pushing into the queue
@@ -496,9 +496,9 @@ static void render_queue_mesh(RenderQueue& queue, Camera& camera, MeshComponent&
 
     // Queue up the transforms of the instances alongside the entity's transform
 
-    shadow.transforms.emplace_back(scene.transform);
+    shadow.transforms.emplace_back(scene.world_transform);
     for(auto& entt : scene.instances) {
-      shadow.transforms.emplace_back(entity_get_component<SceneComponent>(*s_renderer.world, entt).transform);
+      shadow.transforms.emplace_back(entity_get_component<SceneComponent>(*s_renderer.world, entt).world_transform);
     }
 
     // Pushing into the queue
@@ -811,7 +811,7 @@ void renderer_prepare() {
        
       // Pushing into the queue
       
-      billboard.transforms.emplace_back(scene.transform);
+      billboard.transforms.emplace_back(scene.world_transform);
       billboard.entries.push_back(entry);
     }
   }

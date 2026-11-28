@@ -109,7 +109,9 @@ struct SceneComponent {
   EntityID parent = ENTITY_NULL;
   DynamicArray<EntityID> instances; 
   
-  Mat4 transform     = Mat4(1.0f);
+  Mat4 local_transform = Mat4(1.0f);
+  Mat4 world_transform = Mat4(1.0f);  
+
   BoundingBox bounds = {};
 };
 /// SceneComponent

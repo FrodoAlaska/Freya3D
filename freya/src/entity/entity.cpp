@@ -151,11 +151,11 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
         continue;
       }
 
+      scene.local_transform = transform_apply(transform);
+      scene.world_transform = scene.local_transform;
+
       if(has_parent) {
-        scene.transform = world.get<SceneComponent>(scene.parent).transform * transform_apply(transform);
-      }
-      else {
-        scene.transform = transform_apply(transform);
+        scene.world_transform = world.get<SceneComponent>(scene.parent).world_transform * scene.world_transform;
       }
 
       // 
@@ -202,14 +202,14 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
     for(auto entt : view) {
       // Gather the important components
       
-      Camera& camera        = view.get<Camera>(entt);
-      SceneComponent& scene = view.get<SceneComponent>(entt);
-      
+      Camera& camera       = view.get<Camera>(entt);
       Transform& transform = view.get<Transform>(entt);
-      
-      // Update the view matrix
 
-      camera.transform = scene.transform;
+      SceneComponent& scene = view.get<SceneComponent>(entt);
+     
+      // Update the view matrices
+
+      camera.transform = scene.local_transform; 
       camera.aspect    = renderer_get_aspect_ratio();
 
       camera.view       = mat4_inverse(camera.transform);
@@ -273,12 +273,11 @@ EntityID entity_create(EntityWorld& world, const EntityDesc& desc) {
   SceneComponent& scene = entity_add_component<SceneComponent>(world, entt_id);
   scene.tag             = desc.tag; 
   scene.parent          = desc.parent;
+  scene.local_transform = transform_apply(transform);
+  scene.world_transform = scene.local_transform;
 
-  if(scene.parent == ENTITY_NULL) {
-    scene.transform = transform_apply(transform);
-  }
-  else {
-    scene.transform = world.get<SceneComponent>(scene.parent).transform * scene.transform;
+  if(scene.parent != ENTITY_NULL) {
+    scene.world_transform = world.get<SceneComponent>(scene.parent).world_transform * scene.world_transform;
   }
 
   // Dispatch an event
