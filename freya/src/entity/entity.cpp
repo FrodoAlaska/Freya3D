@@ -80,6 +80,27 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
       }
     }
   }
+  
+  // CameraControllerComponent
+  {
+    FREYA_PROFILE_FUNCTION_NAMED("entity_world_update(CameraControllerComponent)");
+    
+    auto view = world.view<Transform, Camera, CameraControllerComponent>();
+    for(auto entt : view) {
+      // Gather the important components
+
+      Camera& camera                        = view.get<Camera>(entt);
+      CameraControllerComponent& controller = view.get<CameraControllerComponent>(entt);
+
+      Transform& transform = view.get<Transform>(entt);
+
+      // Update the controller 
+
+      if(controller.move_func && !freya::gui_is_active()) {
+        controller.move_func(world, entt, delta_time);
+      }
+    }
+  }
 
   // SceneComponent
   {
@@ -173,46 +194,22 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
     }
   }
   
-  // CameraController
-  {
-    FREYA_PROFILE_FUNCTION_NAMED("entity_world_update(CameraController)");
-
-    // Do not update the controllers when the GUI is active
-    // @TODO (Camera): This is obviously terrible
-
-    if(!gui_is_active()) {
-      auto view = world.view<CameraController, Camera>();
-      for(auto entt : view) {
-        // Retrieve all the required components
-
-        CameraController& controller = view.get<CameraController>(entt);
-        Camera& camera               = view.get<Camera>(entt);
-
-        // Move the controller according to its type 
-
-        switch(controller.type) {
-          case CAMERA_CONTROLLER_FREE:
-            camera_controller_free(controller, camera, delta_time);
-            break;
-          case CAMERA_CONTROLLER_FPS:
-            camera_controller_fps(controller, camera, delta_time);
-            break;
-        }
-      }
-    }
-  }
-  
   // Camera
   {
     FREYA_PROFILE_FUNCTION_NAMED("entity_world_update(Camera)");
 
-    auto view = world.view<Camera>();
+    auto view = world.view<Camera, SceneComponent, Transform>();
     for(auto entt : view) {
-      // Update the view matrix
+      // Gather the important components
       
-      Camera& camera = view.get<Camera>(entt);
+      Camera& camera        = view.get<Camera>(entt);
+      SceneComponent& scene = view.get<SceneComponent>(entt);
+      
+      Transform& transform = view.get<Transform>(entt);
+      
+      // Update the view matrix
 
-      camera.transform = mat4_translate(camera.position) * quat_to_mat4(camera.rotation);
+      camera.transform = scene.transform;
       camera.aspect    = renderer_get_aspect_ratio();
 
       camera.view       = mat4_inverse(camera.transform);
@@ -220,6 +217,9 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
                                            camera.aspect,
                                            camera.near_plane, 
                                            camera.far_plane);
+       
+      // Update the camera's internals
+      camera_update_internals(camera, transform);
     }
   }
   
@@ -376,22 +376,42 @@ void entity_destroy(EntityWorld& world, EntityID& entt) {
 }
 
 Camera& entity_add_camera(EntityWorld& world, EntityID& entt, const CameraDesc& desc) {
+  // Get the required components
+
   Transform& transform = world.get<Transform>(entt);
   Camera& camera       = world.emplace<Camera>(entt); 
+ 
+  // Fill the camera's information
 
-  camera.position = transform._position;
-  camera.rotation = transform._rotation;
-  
-  camera_create(camera, desc);
+  camera.fov      = desc.fov;
+  camera.exposure = desc.exposure;
+
+  camera.near_plane = desc.near_plane;
+  camera.far_plane  = desc.far_plane;
+
+  camera.near_width  = 0.0f; 
+  camera.near_height = 0.0f;
+
+  camera.aspect = renderer_get_aspect_ratio();
+
+  camera.transform  = Mat4(1.0f);
+  camera.view       = Mat4(1.0f);
+  camera.projection = Mat4(1.0f);
+
+  // Update the camera's internals
+  camera_update_internals(camera, transform);
+
+  // Done!
   return camera;
 }
 
-CameraController& entity_add_camera_controller(EntityWorld& world, 
-                                               EntityID& entt, 
-                                                CameraControllerType type,
-                                               f32 speed, 
-                                               f32 sensitivity) {
-  return world.emplace<CameraController>(entt, type, -90.0f, 0.0f, sensitivity, speed, Vec3(0.0f), Vec3(0.0f, 1.0f, 0.0f));
+CameraControllerComponent& entity_add_camera_controller(EntityWorld& world, 
+                                                        EntityID& entt, 
+                                                        f32 speed, 
+                                                        f32 sensitivity, 
+                                                        const Vec3& offset,
+                                                        const OnCameraControllerMoveFn& move_func) {
+  return world.emplace<CameraControllerComponent>(entt, -90.0f, 0.0f, speed, sensitivity, offset, move_func);
 }
 
 AudioSourceID& entity_add_audio_source(EntityWorld& world, 
@@ -570,6 +590,104 @@ CharacterComponent& entity_add_character_body(EntityWorld& world,
   physics_world_add_character(character);
 
   return world.emplace<CharacterComponent>(entt, character, enter_func, exit_func);
+}
+
+void entity_free_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt) {
+  // Gather the important components
+
+  Camera& camera                        = world.get<Camera>(entt);
+  CameraControllerComponent& controller = world.get<CameraControllerComponent>(entt);
+
+  Transform& transform = world.get<Transform>(entt);
+
+  // Update the yaw and pitch values 
+
+  Vec2 mouse_offset = input_mouse_offset();
+
+  controller.yaw   =  (mouse_offset.x * controller.sensitivity);
+  controller.pitch = -(mouse_offset.y * controller.sensitivity);
+
+  controller.pitch = clamp_float(controller.pitch, -CAMERA_MAX_DEGREES, CAMERA_MAX_DEGREES);
+  camera.fov       = clamp_float(camera.fov, 1.0f, CAMERA_MAX_ZOOM);
+
+  // Update the rotation
+
+  Quat yaw_quat   = quat_angle_axis(Vec3( 0.0f, -1.0f, 0.0f), controller.yaw   * DEG2RAD);
+  Quat pitch_quat = quat_angle_axis(Vec3(-1.0f,  0.0f, 0.0f), controller.pitch * DEG2RAD);
+
+  transform_rotate(transform, yaw_quat * pitch_quat);
+
+  // Update the vectors 
+
+  Vec3 front = mat4_forward(camera.transform);
+  Vec3 up    = mat4_up(camera.transform);
+ 
+  // Move the controller
+
+  f32 speed = (controller.speed * dt);
+
+  if(input_key_down(KEY_W)) {
+    transform_translate(transform, transform._position + front * speed);
+  }
+  else if(input_key_down(KEY_S)) {
+    transform_translate(transform, transform._position - front * speed);
+  }
+  
+  if(input_key_down(KEY_A)) {
+    transform_translate(transform, transform._position - vec3_normalize(vec3_cross(front, up)) * speed);
+  }
+  else if(input_key_down(KEY_D)) {
+    transform_translate(transform, transform._position + vec3_normalize(vec3_cross(front, up)) * speed);
+  }
+}
+
+void entity_fps_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt) {
+  // Gather the important components
+
+  Camera& camera                        = world.get<Camera>(entt);
+  CameraControllerComponent& controller = world.get<CameraControllerComponent>(entt);
+
+  Transform& transform = world.get<Transform>(entt);
+
+  // Update the yaw and pitch values 
+
+  Vec2 mouse_offset = input_mouse_offset();
+
+  controller.yaw   =  (mouse_offset.x * controller.sensitivity);
+  controller.pitch = -(mouse_offset.y * controller.sensitivity);
+
+  controller.pitch = clamp_float(controller.pitch, -CAMERA_MAX_DEGREES, CAMERA_MAX_DEGREES);
+  camera.fov       = clamp_float(camera.fov, 1.0f, CAMERA_MAX_ZOOM);
+
+  // Update the rotation
+
+  Quat yaw_quat   = quat_angle_axis(Vec3( 0.0f, -1.0f, 0.0f), controller.yaw   * DEG2RAD);
+  Quat pitch_quat = quat_angle_axis(Vec3(-1.0f,  0.0f, 0.0f), controller.pitch * DEG2RAD);
+
+  transform_rotate(transform, yaw_quat * pitch_quat);
+
+  // Update the vectors 
+
+  Vec3 front = mat4_forward(camera.transform);
+  Vec3 up    = mat4_up(camera.transform);
+ 
+  // Move the controller
+
+  f32 speed = (controller.speed * dt);
+
+  if(input_key_down(KEY_W)) {
+    transform_translate(transform, transform._position + Vec3(front.x, 0.0f, front.z) * speed);
+  }
+  else if(input_key_down(KEY_S)) {
+    transform_translate(transform, transform._position - Vec3(front.x, 0.0f, front.z) * speed);
+  }
+  
+  if(input_key_down(KEY_A)) {
+    transform_translate(transform, transform._position - vec3_normalize(vec3_cross(front, up)) * speed);
+  }
+  else if(input_key_down(KEY_D)) {
+    transform_translate(transform, transform._position + vec3_normalize(vec3_cross(front, up)) * speed);
+  }
 }
 
 /// EntityID functions

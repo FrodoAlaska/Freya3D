@@ -47,11 +47,15 @@ using OnTimerRunoutFn = std::function<void(EntityWorld& world, EntityID& entt, v
 
 /// Called when the physics body of `entt` is collided with `other` in the physics world, 
 /// passing in the generated `normal` from the collision, and `user_data`.
-using OnCollisionFn   = std::function<void(EntityWorld& world, 
-                                           EntityID& entt, 
-                                           EntityID& other, 
-                                           const Vec3& normal, 
-                                           void* user_data)>;
+using OnCollisionFn = std::function<void(EntityWorld& world, 
+                                         EntityID& entt, 
+                                         EntityID& other, 
+                                         const Vec3& normal, 
+                                         void* user_data)>;
+
+/// Called every update frame on `entt` which must have both `CameraControllerComponent`, 
+/// and `Camera` components to update the movements of the camera.
+using OnCameraControllerMoveFn = std::function<void(EntityWorld& world, EntityID& entt, f32 dt)>;
 
 /// Callbacks
 /// ----------------------------------------------------------------------
@@ -125,6 +129,19 @@ struct TimerComponent {
   void* user_data             = nullptr;
 };
 /// TimerComponent
+/// ----------------------------------------------------------------------
+
+/// ----------------------------------------------------------------------
+/// CameraControllerComponent
+struct CameraControllerComponent {
+  f32 yaw, pitch;
+  f32 speed, sensitivity;
+
+  Vec3 offset;
+
+  OnCameraControllerMoveFn move_func = nullptr;
+};
+/// CameraControllerComponent
 /// ----------------------------------------------------------------------
 
 /// ----------------------------------------------------------------------
@@ -277,18 +294,16 @@ FREYA_API Comp& entity_add_or_replace_component(EntityWorld& world, EntityID& en
 }
 
 /// A helper function to add a camera to `entt`, using the information in `desc`.
-///
-/// @NOTE: The position of the given `desc` will be set inside the function
-/// using the current position of `entt`.
-/// However, the rest of the memebers of `desc` must be filled by the caller.
 FREYA_API Camera& entity_add_camera(EntityWorld& world, EntityID& entt, const CameraDesc& desc);
 
-/// A helper function to add a camera controller to `entt`.
-FREYA_API CameraController& entity_add_camera_controller(EntityWorld& world, 
-                                                         EntityID& entt, 
-                                                         CameraControllerType type,
-                                                         f32 speed, 
-                                                         f32 sensitivity);
+/// A helper function to add a camera controller to `entt` using `speed`, `sensitivity`, 
+/// `offset`, and `move_func` which will be called every update frame.
+FREYA_API CameraControllerComponent& entity_add_camera_controller(EntityWorld& world, 
+                                                                  EntityID& entt, 
+                                                                  f32 speed, 
+                                                                  f32 sensitivity, 
+                                                                  const Vec3& offset                        = Vec3(0.0f), 
+                                                                  const OnCameraControllerMoveFn& move_func = nullptr);
 
 /// A helper function to add an audio source to `entt`, using the information 
 /// in `desc`, and the `audio_buffer_id` as the main buffer.
@@ -423,6 +438,12 @@ template<typename Comp>
 FREYA_API bool entity_has_component(const EntityWorld& world, const EntityID& entt) {
   return world.any_of<Comp>(entt);
 }
+
+/// A helper function that models a free camera controller.
+FREYA_API void entity_free_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt);
+
+/// A helper function that models a FPS camera controller.
+FREYA_API void entity_fps_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt);
 
 /// EntityID functions
 /// ----------------------------------------------------------------------

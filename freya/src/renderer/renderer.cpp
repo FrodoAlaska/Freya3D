@@ -673,17 +673,22 @@ void renderer_prepare() {
 
   // Update the camera data
 
-  Camera* main_cam = nullptr; 
+  EntityID camera_id = ENTITY_NULL; 
   {
     auto view = world->view<Camera>();
     for(auto& entt : view) {
-      main_cam = &view.get<Camera>(entt);
+      camera_id = entt;
       break;
     }
   }
 
-  if(main_cam) {
-    s_renderer.frame_data.u_camera_pos = main_cam->position;
+  Camera* main_cam = nullptr;
+
+  if(camera_id != ENTITY_NULL) {
+    Transform& transform = world->get<Transform>(camera_id);
+    main_cam             = &world->get<Camera>(camera_id);
+
+    s_renderer.frame_data.u_camera_pos = transform._position;
     s_renderer.frame_data.u_exposure   = main_cam->exposure;
 
     s_renderer.frame_data.u_view       = main_cam->view;

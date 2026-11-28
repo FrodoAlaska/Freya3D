@@ -15,9 +15,6 @@
 
 ## Issues To Fix 
 
-- Camera 
-    - Improve the camera's controller to make it more general a little bit more. Look into the camera controller functions and you'll understand what needs to be fixed.
-
 - Entity/scenes 
     - Instancing an entity is currently very weird
 

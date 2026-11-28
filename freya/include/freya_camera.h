@@ -22,12 +22,7 @@ const u32 CAMERA_FRUSTUM_CORNERS_MAX = 8;
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// CameraControllerType
-enum CameraControllerType {
-  CAMERA_CONTROLLER_FREE, 
-  CAMERA_CONTROLLER_FPS,
-};
-/// CameraControllerType
+/// 
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
@@ -66,9 +61,6 @@ struct Camera {
   f32 near_width, near_height;
   f32 aspect;
 
-  Vec3 position; 
-  Quat rotation;
-
   Mat4 transform;
   Mat4 view, projection;
 
@@ -79,40 +71,17 @@ struct Camera {
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// CameraController
-struct CameraController {
-  CameraControllerType type;
-
-  f32 yaw, pitch, sensitivity;
-  f32 speed;
-
-  Vec3 front, up;
-};
-/// CameraController
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
 /// Camera functions
-
-/// Create and setup the given `out_camera` using the information given in `desc`.
-FREYA_API void camera_create(Camera& out_camera, const CameraDesc& desc);
 
 /// Check if the given `bounds` is inside the frustum of `camera`. 
 FREYA_API bool camera_check_bounds(const Camera& camera, const BoundingBox& bounds);
 
+/// Update the given `camera`'s internals using the given `transform`.
+///
+/// @NOTE: Make sure to call this when the camera makes _any_ movement.
+FREYA_API void camera_update_internals(Camera& camera, const Transform& transform);
+
 /// Camera functions
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
-/// CameraController functions
-
-/// Move the given `camera` in free mode according to the information in `controller`, where speed is scaled to `delta_time`
-FREYA_API void camera_controller_free(CameraController& controller, Camera& camera, f32 delta_time);
-
-/// Move the given `camera` in FPS mode according to the information in `controller`, where speed is scaled to `delta_time`
-FREYA_API void camera_controller_fps(CameraController& controller, Camera& camera, f32 delta_time);
-
-/// CameraController functions
 ///---------------------------------------------------------------------------------------------------------------------
 
 } // End of freya

@@ -49,15 +49,8 @@ bool app_init(const freya::Args& args, freya::Window* window) {
     };
     s_app.camera_entt = freya::entity_create(s_app.world, entt_desc);
 
-    freya::CameraDesc cam_desc = {
-    };
-    freya::entity_add_camera(s_app.world, s_app.camera_entt, cam_desc);
-
-    freya::entity_add_camera_controller(s_app.world, 
-                                        s_app.camera_entt,
-                                        freya::CAMERA_CONTROLLER_FREE, 
-                                        20.0f, 
-                                        0.1f);
+    freya::entity_add_camera(s_app.world, s_app.camera_entt, freya::CameraDesc{});
+    freya::entity_add_camera_controller(s_app.world, s_app.camera_entt, 20.0f, 0.1f, freya::Vec3(0.0f), freya::entity_free_camera_controller_func);
 
     freya::entity_add_directional_light(s_app.world, s_app.camera_entt, freya::Vec3(1.0f, -1.0f, 0.0f));
     freya::entity_add_skybox(s_app.world, 
