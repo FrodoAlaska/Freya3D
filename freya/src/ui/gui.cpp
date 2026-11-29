@@ -1016,10 +1016,6 @@ void gui_edit_entity(const char* name, EntityWorld& world, EntityID& entt) {
       entity_destroy(world, entt);
     }
 
-    if(ImGui::Button("Clone")) {
-      entity_instance(world, entt);
-    }
-
     ImGui::TreePop();
   }
 

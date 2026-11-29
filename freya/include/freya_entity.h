@@ -61,20 +61,6 @@ using OnCameraControllerMoveFn = std::function<void(EntityWorld& world, EntityID
 /// ----------------------------------------------------------------------
 
 /// ----------------------------------------------------------------------
-/// InstanceFlag
-struct InstanceFlag {
-  // 
-  // @NOTE: 
-  //
-  // Contains nothing except a dummy value, but is given 
-  // to entities that have been instanced from another entity. 
-  //
-  i32 __dummy = 0;
-};
-/// InstanceFlag
-/// ----------------------------------------------------------------------
-
-/// ----------------------------------------------------------------------
 /// OcclusionFlag
 struct OcclusionFlag {
   // 
@@ -107,7 +93,6 @@ struct SceneComponent {
   String tag = "_"; 
 
   EntityID parent = ENTITY_NULL;
-  DynamicArray<EntityID> instances; 
   
   Mat4 local_transform = Mat4(1.0f);
   Mat4 world_transform = Mat4(1.0f);  
@@ -272,11 +257,6 @@ FREYA_API void entity_world_update(EntityWorld& world, const f32 delta_time);
 /// Create and return a new entity in the given `world` using the information 
 /// given in the passed `desc`.
 FREYA_API EntityID entity_create(EntityWorld& world, const EntityDesc& desc);
-
-/// Instance the given `entt`, inheriting the same entity structure.
-///
-/// @NOTE: The function will return a NULL entity if the given `entt` is invalid.
-FREYA_API EntityID entity_instance(EntityWorld& world, EntityID& entt);
 
 /// Destroy the given `entt` and remove it and its components from `world`.
 FREYA_API void entity_destroy(EntityWorld& world, EntityID& entt);

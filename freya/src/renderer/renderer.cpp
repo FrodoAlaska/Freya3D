@@ -463,14 +463,10 @@ static void render_queue_mesh(RenderQueue& queue, Camera& camera, MeshComponent&
   entry.model.u_index = (i32)queue.entries.size();
 
   entry.elements_count  = comp.mesh.elements_count;
-  entry.instances_count = (u32)scene.instances.size() + 1;
+  entry.instances_count = 1; // @TODO (Renderer/instances)
 
-  // Queue up the transforms of the instances alongside the entity's transform
-
+  // Queue up the entity's transform
   queue.transforms.emplace_back(scene.world_transform);
-  for(auto& entt : scene.instances) {
-    queue.transforms.emplace_back(entity_get_component<SceneComponent>(*s_renderer.world, entt).world_transform);
-  }
   
   // Pushing into the queue
   queue.entries.push_back(entry);
@@ -492,14 +488,10 @@ static void render_queue_mesh(RenderQueue& queue, Camera& camera, MeshComponent&
     shadow_entry.bindings.views[0] = shadow.transforms_view;
 
     shadow_entry.elements_count  = comp.mesh.elements_count;
-    shadow_entry.instances_count = (u32)scene.instances.size() + 1;
+    shadow_entry.instances_count = 1; // @TODO (Renderer/instances)
 
-    // Queue up the transforms of the instances alongside the entity's transform
-
+    // Queue up the entity's transform
     shadow.transforms.emplace_back(scene.world_transform);
-    for(auto& entt : scene.instances) {
-      shadow.transforms.emplace_back(entity_get_component<SceneComponent>(*s_renderer.world, entt).world_transform);
-    }
 
     // Pushing into the queue
     shadow.entries.push_back(entry);
@@ -762,7 +754,7 @@ void renderer_prepare() {
 
   // Meshes
   {
-    auto view = world->view<SceneComponent, MeshComponent>(entt::exclude<InstanceFlag, OcclusionFlag>);
+    auto view = world->view<SceneComponent, MeshComponent>(entt::exclude<OcclusionFlag>);
     for(auto& entt : view) {
       // Get the important components
 

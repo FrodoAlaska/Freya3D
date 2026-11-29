@@ -9,14 +9,17 @@
     - [] IBL (Image-Based Lighting)
     - [] Frustrum culling (and maybe look into acceleration spatial structures)
 
+- Entities/Scene 
+    - [] Meshes and models should have the loaded names from the disk
+    - [] Maybe actually add a scene system?
+    - [] Go full in-depth into the scene tree system with a root entity 
+    - [] Add instancing 
+
 ## Immediate 
 
 - Empty for now...
 
 ## Issues To Fix 
-
-- Entity/scenes 
-    - Instancing an entity is currently very weird
 
 - Transforms 
     - Maybe we need to represent transforms differently. 
@@ -45,12 +48,7 @@
     - [PRIORITY: MEDIUM] - Global illumination
     
     - [PRIORITY: LOW] - Add cascaded shadow maps
-    - [PRIORITY: LOW] - Point light shadows
-      
-- Entity/scenes
-    - Meshes and models should have the loaded names from the disk
-    - Maybe actually add a scene system?
-    - Go full in-depth into the scene tree system with a root entity 
+    - [PRIORITY: LOW] - Point light shadows      
 
 - Animations 
     - Do we implement 3D skeletal animations, or just use billboards for now?
