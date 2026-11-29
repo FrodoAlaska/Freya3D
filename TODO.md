@@ -50,6 +50,7 @@
 - Entity/scenes
     - Meshes and models should have the loaded names from the disk
     - Maybe actually add a scene system?
+    - Go full in-depth into the scene tree system with a root entity 
 
 - Animations 
     - Do we implement 3D skeletal animations, or just use billboards for now?

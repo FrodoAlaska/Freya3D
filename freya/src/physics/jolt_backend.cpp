@@ -867,10 +867,10 @@ Collider* physics_body_get_collider(const PhysicsBody* body) {
 ///---------------------------------------------------------------------------------------------------------------------
 /// Collider functions
 
-Collider* collider_create(const BoxColliderDesc& desc) {
+Collider* collider_create(const Vec3& half_size) {
   // Create the Jolt shape
 
-  JPH::BoxShapeSettings shape_settings(vec3_to_jph_vec3(desc.half_size));
+  JPH::BoxShapeSettings shape_settings(vec3_to_jph_vec3(half_size));
   JPH::Shape::ShapeResult result = shape_settings.Create();
 
   if(!result.IsValid()) {
@@ -883,15 +883,15 @@ Collider* collider_create(const BoxColliderDesc& desc) {
   Collider* collider = new Collider{};
   collider->handle   = result.Get();
   collider->type     = COLLIDER_BOX;
-  collider->extents  = desc.half_size;
+  collider->extents  = half_size;
 
   return collider;
 }
 
-Collider* collider_create(const SphereColliderDesc& desc) {
+Collider* collider_create(f32 radius) {
   // Create the Jolt shape
 
-  JPH::SphereShapeSettings shape_settings(desc.radius);
+  JPH::SphereShapeSettings shape_settings(radius);
   JPH::Shape::ShapeResult result = shape_settings.Create();
 
   if(!result.IsValid()) {
@@ -904,15 +904,15 @@ Collider* collider_create(const SphereColliderDesc& desc) {
   Collider* collider = new Collider{};
   collider->handle   = result.Get();
   collider->type     = COLLIDER_SPHERE;
-  collider->extents  = Vec3(desc.radius);
+  collider->extents  = Vec3(radius);
 
   return collider;
 }
 
-Collider* collider_create(const CapsuleColliderDesc& desc) {
+Collider* collider_create(f32 half_height, f32 radius) {
   // Create the Jolt shape
 
-  JPH::CapsuleShapeSettings shape_settings(desc.half_height, desc.radius);
+  JPH::CapsuleShapeSettings shape_settings(half_height, radius);
   JPH::Shape::ShapeResult result = shape_settings.Create();
 
   if(!result.IsValid()) {
@@ -925,7 +925,7 @@ Collider* collider_create(const CapsuleColliderDesc& desc) {
   Collider* collider = new Collider{};
   collider->handle   = result.Get();
   collider->type     = COLLIDER_CAPSULE;
-  collider->extents  = Vec3(desc.radius, desc.half_height, 0.0f);
+  collider->extents  = Vec3(radius, half_height, 0.0f);
 
   return collider;
 }

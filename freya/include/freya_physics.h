@@ -403,40 +403,6 @@ struct CharacterBodyDesc {
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// BoxColliderDesc
-struct BoxColliderDesc {
-  /// The half size of the box collider to 
-  /// be created.
-  Vec3 half_size; 
-};
-/// BoxColliderDesc
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
-/// SphereColliderDesc
-struct SphereColliderDesc {
-  /// The radius of the sphere collider to 
-  /// be created.
-  f32 radius; 
-};
-/// SphereColliderDesc
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
-/// CapsuleColliderDesc
-struct CapsuleColliderDesc {
-  /// The half height of the capsule collider to 
-  /// be created.
-  f32 half_height;
-  
-  /// The radius of the capsule collider to 
-  /// be created.
-  f32 radius; 
-};
-/// CapsuleColliderDesc
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
 /// Physics world functions
 
 /// Initialize the physics world with the given information in the given `desc`.
@@ -682,17 +648,17 @@ FREYA_API Collider* physics_body_get_collider(const PhysicsBody* body);
 ///---------------------------------------------------------------------------------------------------------------------
 /// Collider functions
 
-/// Create a box collider using the information provided in `desc`, returning 
+/// Create a box collider using the given `half_size`, returning 
 /// back a valid `Collider`.
-FREYA_API Collider* collider_create(const BoxColliderDesc& desc);
+FREYA_API Collider* collider_create(const Vec3& half_size);
 
-/// Create a sphere collider using the information provided in `desc`, returning 
+/// Create a sphere collider using the given `radius`, returning 
 /// back a valid `Collider`.
-FREYA_API Collider* collider_create(const SphereColliderDesc& desc);
+FREYA_API Collider* collider_create(f32 radius);
 
-/// Create a capsule collider using the information provided in `desc`, returning 
+/// Create a capsule collider using given `half_height` and `radius`, returning 
 /// back a valid `Collider`.
-FREYA_API Collider* collider_create(const CapsuleColliderDesc& desc);
+FREYA_API Collider* collider_create(f32 half_height, f32 radius);
 
 /// Retrieve the type of the given `collider`.
 FREYA_API ColliderType collider_get_type(const Collider* collider);

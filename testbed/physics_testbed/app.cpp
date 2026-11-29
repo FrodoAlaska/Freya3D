@@ -91,19 +91,13 @@ bool app_init(const freya::Args& args, freya::Window* window) {
     // Character init 
     //
 
-    // Collider init 
- 
-    freya::BoxColliderDesc box_desc = {
-      .half_size = entt_desc.scale / 2.0f,
-    };
-
     // Body init
 
     freya::PhysicsBodyDesc body_desc = {
       .type   = freya::PHYSICS_BODY_DYNAMIC,
       .layers = freya::PHYSICS_OBJECT_LAYER_0,
       
-      .collider = freya::collider_create(box_desc),
+      .collider = freya::collider_create(entt_desc.scale / 2.0f),
     };
     freya::entity_add_dynamic_body(s_app.world, s_app.cube_entt, body_desc);
   }
@@ -134,17 +128,11 @@ bool app_init(const freya::Args& args, freya::Window* window) {
     // Physics init 
     //
 
-    // Collider init 
- 
-    freya::BoxColliderDesc box_desc = {
-      .half_size = entt_desc.scale / 2.0f,
-    };
-
     // Body init
 
     freya::PhysicsBodyDesc body_desc = {
       .layers   = freya::PHYSICS_OBJECT_LAYER_0,
-      .collider = freya::collider_create(box_desc),
+      .collider = freya::collider_create(entt_desc.scale / 2.0f),
     };
     freya::StaticBodyComponent& body = freya::entity_add_static_body(s_app.world, entt, body_desc);
   }
