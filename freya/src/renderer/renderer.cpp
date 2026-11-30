@@ -649,6 +649,10 @@ AssetGroupID& renderer_get_asset_group_id() {
   return s_renderer.group_id;
 }
 
+Window* renderer_get_window() {
+  return s_renderer.window;
+}
+
 const RendererDefaults& renderer_get_defaults() {
   return s_renderer.defaults;
 }

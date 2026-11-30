@@ -78,26 +78,14 @@ bool app_init(const freya::Args& args, freya::Window* window) {
   {
     freya::EntityDesc entt_desc = {
       .position = freya::Vec3(10.0f, 0.0f, 10.0f),
-      .rotation = freya::quat_angle_axis(freya::Vec3(1.0f, 0.0f, 0.0f), FREYA_TO_RADIANS(-90.0f)),
-      .scale    = freya::Vec3(1.0f),
+      .scale    = freya::Vec3(0.1f),
 
-      .tag = "PS1",
+      .tag = "behelit",
     };
 
     s_app.model_entt = freya::entity_create(s_app.world, entt_desc);
-    freya::entity_add_model(s_app.world, s_app.model_entt, freya::asset_group_get_id(s_app.group_id, "ps1"));
+    freya::entity_add_model(s_app.world, s_app.model_entt, freya::asset_group_get_id(s_app.group_id, "behelit"));
   }
-
-  // Point light init
-  {
-    // freya::EntityDesc entt_desc = {
-    //   .position = freya::Vec3(10.0f, 0.0f, 10.0f),
-    //   .tag      = "Point light",
-    // };
-    //
-    // freya::EntityID point_light = freya::entity_create(s_app.world, entt_desc);
-    // freya::entity_add_point_light(s_app.world, point_light);
-  } 
 
   // Ground init
   {
@@ -165,7 +153,15 @@ void app_render_gui() {
   // Editor
    
   freya::gui_begin_panel("Editor");
+
   freya::gui_edit_entity_world("Main", s_app.world);
+
+  freya::Camera& camera       = freya::entity_get_component<freya::Camera>(s_app.world, s_app.camera_entt);
+  freya::Transform& transform = freya::entity_get_component<freya::Transform>(s_app.world, s_app.model_entt);
+
+  freya::Vec2 coord = freya::camera_world_to_screen_space(camera, transform._position);
+  ImGui::Text("Coord: %0.3f, %0.3f", coord.x, coord.y);
+
   freya::gui_end_panel();
 
   freya::gui_end();

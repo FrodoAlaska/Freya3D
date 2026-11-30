@@ -164,6 +164,61 @@ void camera_update_internals(Camera& camera, const Transform& transform) {
   update_camera_corners(camera, basis, transform);
 }
 
+Vec2 camera_world_to_screen_space(const Camera& camera, const Vec3& point) {
+  // Get the window size
+ 
+  Window* window    = renderer_get_window();
+  IVec2 window_size = window_get_size(window);
+
+  // Transform the given position to NDC
+
+  Vec4 clip_pos = Vec4(point, 1.0f);
+  clip_pos      = camera.view_projection * clip_pos;
+
+  Vec3 ndc = Vec3(clip_pos) / clip_pos.w;
+
+  // Convert the NDC coordinates into pixels 
+
+  Vec2 result; 
+
+  result.x = (ndc.x * 0.5f + 0.5f) * window_size.x;
+  result.y = (1.0f - (ndc.y * 0.5f + 0.5f)) * window_size.y;
+
+  // Done! 
+  return result;
+}
+
+RayCastDesc camera_screen_to_world_space(const Camera& camera, const Vec2& point) {
+  // Get the window size
+ 
+  Window* window    = renderer_get_window();
+  IVec2 window_size = window_get_size(window);
+
+  // Converting the given position to NDC coords
+  
+  Vec2 ndc_coords = Vec2((point.x / window_size.x - 0.5f) * 2.0f, 
+                         (point.y / window_size.y - 0.5f) * 2.0f);
+
+  // "Unprojecting" the NDC coords and bringing it back to view space 
+  // to get the near and far planes.
+
+  Mat4 inv_proj = mat4_inverse(camera.view_projection);
+
+  Vec4 near_point = inv_proj * Vec4(ndc_coords.x, -ndc_coords.y, -1.0f, 1.0f);
+  Vec4 far_point  = inv_proj * Vec4(ndc_coords.x, -ndc_coords.y,  1.0f, 1.0f);
+
+  near_point /= near_point.w;
+  far_point  /= far_point.w;
+
+  // Convert whatever is up there to a ray
+
+  return RayCastDesc {
+    .origin    = Vec3(camera.transform[3]),
+    .direction = vec3_normalize(Vec3(far_point - near_point)),
+    .distance  = 1000000.0f,
+  };
+}
+
 /// Camera functions
 ///---------------------------------------------------------------------------------------------------------------------
 

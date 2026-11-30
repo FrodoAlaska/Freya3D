@@ -131,6 +131,9 @@ FREYA_API sg_swapchain renderer_get_default_swapchain();
 /// Retrieve the `AssetGroupID` the renderer is currently using.
 FREYA_API AssetGroupID& renderer_get_asset_group_id();
 
+/// Retrieve the current `Window` the renderer is using.
+FREYA_API Window* renderer_get_window();
+
 /// Retrieve the `RendererDefaults` the renderer is currently holding.
 FREYA_API const RendererDefaults& renderer_get_defaults();
 

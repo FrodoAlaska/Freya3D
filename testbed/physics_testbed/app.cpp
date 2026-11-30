@@ -11,10 +11,31 @@ struct App {
 
   freya::EntityWorld world; 
   freya::EntityID camera_entt, cube_entt;
+
+  freya::String current_entt = "NONE";
 };
 
 static App s_app;
 /// App
+/// ----------------------------------------------------------------------
+
+/// ----------------------------------------------------------------------
+/// Callbacks
+
+static bool on_raycast_hit(const freya::Event& event, const void* dispatcher, const void* listener) {
+  // Get the entity ID
+  freya::EntityID entt = (freya::EntityID)freya::physics_body_get_user_data(event.cast_result.body);
+
+  // Change the name of the current entity 
+
+  freya::SceneComponent& scene = freya::entity_get_component<freya::SceneComponent>(s_app.world, entt);
+  s_app.current_entt           = scene.tag;
+
+  // Done!
+  return true;
+}
+
+/// Callbacks
 /// ----------------------------------------------------------------------
 
 /// ----------------------------------------------------------------------
@@ -137,6 +158,9 @@ bool app_init(const freya::Args& args, freya::Window* window) {
     freya::StaticBodyComponent& body = freya::entity_add_static_body(s_app.world, entt, body_desc);
   }
 
+  // Listen to events
+  freya::event_register(freya::EVENT_PHYSICS_RAYCAST_HIT, on_raycast_hit);
+
   // Done!
   return true;
 }
@@ -172,6 +196,20 @@ void app_update(freya::f32 dt) {
     freya::physics_body_apply_linear_velocity(body.body, freya::Vec3(0.0f, 10.0f, 0.0)); 
   }
 
+  // 
+  // Pick an entity 
+  //
+  
+  if(freya::input_button_pressed(freya::MOUSE_BUTTON_LEFT)) {
+    freya::Camera& camera = freya::entity_get_component<freya::Camera>(s_app.world, s_app.camera_entt);
+    freya::Vec2 mouse_pos = freya::input_mouse_position();
+
+    freya::RayCastDesc ray_desc = freya::camera_screen_to_world_space(camera, mouse_pos);
+    if(!freya::physics_world_cast_ray(ray_desc)) {
+      s_app.current_entt = "NONE";
+    }
+  }
+
   // Update
   freya::entity_world_update(s_app.world, dt);
 }
@@ -190,6 +228,7 @@ void app_render_gui() {
    
   freya::gui_begin_panel("Editor");
   freya::gui_edit_entity_world("Main", s_app.world);
+  ImGui::Text("%s", s_app.current_entt.c_str());
   freya::gui_end_panel();
 
   freya::gui_end();

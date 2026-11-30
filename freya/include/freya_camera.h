@@ -1,6 +1,6 @@
 #pragma once
 
-#include "freya_math.h"
+#include "freya_physics.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -63,6 +63,7 @@ struct Camera {
 
   Mat4 transform;
   Mat4 view, projection;
+  Mat4 view_projection;
 
   Plane planes[6];
   Vec3 corners[CAMERA_FRUSTUM_CORNERS_MAX];
@@ -80,6 +81,14 @@ FREYA_API bool camera_check_bounds(const Camera& camera, const BoundingBox& boun
 ///
 /// @NOTE: Make sure to call this when the camera makes _any_ movement.
 FREYA_API void camera_update_internals(Camera& camera, const Transform& transform);
+
+/// Turn the given `point` into 2D screen-space coordinates using the configration of 
+/// the given `camera`.
+FREYA_API Vec2 camera_world_to_screen_space(const Camera& camera, const Vec3& point);
+
+/// Using the given `camera`, convert the screen space `point`, returning back a ray with 
+/// the direction and the origin in world space coordinates. 
+FREYA_API RayCastDesc camera_screen_to_world_space(const Camera& camera, const Vec2& point);
 
 /// Camera functions
 ///---------------------------------------------------------------------------------------------------------------------

@@ -207,7 +207,7 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
 
       SceneComponent& scene = view.get<SceneComponent>(entt);
      
-      // Update the view matrices
+      // Update the matrices
 
       camera.transform = scene.local_transform; 
       camera.aspect    = renderer_get_aspect_ratio();
@@ -217,6 +217,8 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
                                            camera.aspect,
                                            camera.near_plane, 
                                            camera.far_plane);
+
+      camera.view_projection = (camera.projection * camera.view);
        
       // Update the camera's internals
       camera_update_internals(camera, transform);
