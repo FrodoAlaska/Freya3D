@@ -948,7 +948,7 @@ void gui_edit_entity(const char* name, EntityWorld& world, EntityID& entt) {
   if(entity_has_component<MeshComponent>(world, entt)) {
     if(ImGui::TreeNode("Mesh component")) {
       MeshComponent& mesh = entity_get_component<MeshComponent>(world, entt);
-      gui_edit_mesh_component("", &mesh);
+      gui_edit_mesh_component(mesh.mesh.name.c_str(), &mesh);
 
       ImGui::TreePop();
     }

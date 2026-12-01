@@ -304,30 +304,32 @@ FREYA_API AssetID asset_group_push_cubemap(const AssetGroupID& group_id,
 FREYA_API AssetID asset_group_push_shader(const AssetGroupID& group_id, const sg_shader_desc& shader_desc);
 
 /// Push a new `Mesh` into `group_id`, using the given `vertex_desc` and `index_desc` to create 
-/// the internal mesh buffers, `elements_count` to use for rendering later, and `bounds` that
-/// can be calculated using `bounding_box_calculate` given the vertices,
+/// the internal mesh buffers, `elements_count` to use for rendering later, `name` to identify the mesh by,
+/// and `bounds` that can be calculated using `bounding_box_calculate` given the vertices,
 /// returning a valid `AssetID` to be used later.
 FREYA_API AssetID asset_group_push_mesh(const AssetGroupID& group_id, 
                                         const sg_buffer_desc& vertex_desc,
                                         const sg_buffer_desc& index_desc, 
                                         u32 elements_count, 
-                                        const BoundingBox& bounds);
+                                        const BoundingBox& bounds, 
+                                        const String& name = "Mesh");
 
-/// Push a new `Mesh` into `group_id`, using the given `vertices` and `indices`,
+/// Push a new `Mesh` into `group_id`, using the given `vertices`, `indices`, and `name`,
 /// returning a valid `AssetID` to be used later.
 FREYA_API AssetID asset_group_push_mesh(const AssetGroupID& group_id, 
                                         const DynamicArray<Vertex3D>& vertices, 
-                                        const DynamicArray<u16>& indices);
+                                        const DynamicArray<u16>& indices, 
+                                        const String& name = "Mesh");
 
-/// Push a new `Mesh` into `group_id` of type `type`,
+/// Push a new `Mesh` into `group_id` of type `type` with a `name`,
 /// returning a valid `AssetID` to be used later.
-FREYA_API AssetID asset_group_push_mesh(const AssetGroupID& group_id, const MeshType type);
+FREYA_API AssetID asset_group_push_mesh(const AssetGroupID& group_id, MeshType type, const String& name = "Mesh");
 
 /// Push a new `Material` into `group_id`, using the given information in `desc`,
 /// returning a valid `AssetID` to be used later.
 FREYA_API AssetID asset_group_push_material(const AssetGroupID& group_id, const MaterialDesc& desc);
 
-/// Push a new `Model` into `group_id`, giving it the `meshes`, `materials`, and `material_remaps`,
+/// Push a new `Model` into `group_id`, giving it the `meshes`, `materials`, `material_remaps`, and `name`,
 /// returning a valid `AssetID` to be used later.
 ///
 /// @NOTE: The `material_remaps` array is used when rendering the retrieve the index 
@@ -336,7 +338,8 @@ FREYA_API AssetID asset_group_push_material(const AssetGroupID& group_id, const 
 FREYA_API AssetID asset_group_push_model(const AssetGroupID& group_id, 
                                          const DynamicArray<AssetID>& meshes, 
                                          const DynamicArray<AssetID>& materials,
-                                         const DynamicArray<i8>& material_remaps);
+                                         const DynamicArray<i8>& material_remaps, 
+                                         const String& name = "Model");
 
 /// Push a new `Font` into `group_id`, using `font_data` and `name` (name of the font),
 /// returning a valid `AssetID` to be used later.

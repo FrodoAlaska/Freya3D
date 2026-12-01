@@ -330,18 +330,23 @@ void gen_torus_mesh(freya::DynamicArray<freya::Vertex3D>& out_vertices,
 void mesh_loader_load(MeshLoader& out_loader, const freya::MeshType type) {
   switch(type) {
     case freya::MESH_CUBE:
+      out_loader.name = "CUBE";
       gen_cube_mesh(out_loader.vertices, out_loader.indices);
       break;
     case freya::MESH_PLANE:
+      out_loader.name = "PLANE";
       gen_plane_mesh(out_loader.vertices, out_loader.indices);
       break;
     case freya::MESH_SPHERE:
+      out_loader.name = "SPHERE";
       gen_sphere_mesh(out_loader.vertices, out_loader.indices);
       break;
     case freya::MESH_CYLINDER:
+      out_loader.name = "CYLINDER";
       gen_cylinder_mesh(out_loader.vertices, out_loader.indices);
       break;
     case freya::MESH_TORUS:
+      out_loader.name = "TORUS";
       gen_torus_mesh(out_loader.vertices, out_loader.indices);
       break;
     default:
@@ -350,14 +355,21 @@ void mesh_loader_load(MeshLoader& out_loader, const freya::MeshType type) {
 }
 
 void mesh_loader_save(const MeshLoader& loader, freya::File& file) {
+  // Write the name of the mesh 
+  freya::file_write_bytes(file, loader.name);
+
+  //
   // Write the vertices 
+  //
 
   freya::u32 vertices_count = (freya::u32)loader.vertices.size();
 
   freya::file_write_bytes(file, &vertices_count, sizeof(vertices_count));
   freya::file_write_bytes(file, loader.vertices.data(), sizeof(freya::Vertex3D) * vertices_count);
 
+  //
   // Write the indices 
+  //
 
   freya::u32 indices_count = (freya::u32)loader.indices.size();
 
@@ -369,7 +381,12 @@ void mesh_loader_save(const MeshLoader& loader, freya::File& file) {
 }
 
 void mesh_loader_read(MeshLoader& loader, freya::File& file) {
+  // Read the name of the mesh 
+  freya::file_read_bytes(file, &loader.name);
+  
+  //
   // Read the vertices 
+  //
 
   freya::u32 vertices_count = 0;
   freya::file_read_bytes(file, &vertices_count, sizeof(vertices_count));
@@ -377,7 +394,9 @@ void mesh_loader_read(MeshLoader& loader, freya::File& file) {
   loader.vertices.resize(vertices_count);
   freya::file_read_bytes(file, loader.vertices.data(), sizeof(freya::Vertex3D) * vertices_count);
 
+  //
   // Read the indices 
+  //
 
   freya::u32 indices_count = 0;
   freya::file_read_bytes(file, &indices_count, sizeof(indices_count));

@@ -105,6 +105,9 @@ struct Cubemap {
 ///---------------------------------------------------------------------------------------------------------------------
 /// Mesh 
 struct Mesh {
+  /// The given name of the mesh
+  String name = "name"; 
+
   /// The required buffers for rendering
 
   sg_buffer vertex_buffer;
@@ -171,6 +174,9 @@ struct Material {
 ///---------------------------------------------------------------------------------------------------------------------
 /// Model
 struct Model {
+  /// The given name of the model 
+  String name;
+
   /// All of the raw meshes of the model.
   DynamicArray<Mesh> meshes;
 

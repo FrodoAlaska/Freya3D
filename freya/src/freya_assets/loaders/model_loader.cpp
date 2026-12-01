@@ -40,6 +40,9 @@ static bool check_valid_extension(const freya::FilePath& ext) {
 }
 
 static void load_node_mesh(ObjData* data, aiMesh* mesh, MeshLoader& out_loader) {
+  // Conver the name 
+  out_loader.name = mesh->mName.C_Str();
+
   // Go through all of the vertices of the given `mesh` and 
   // convert them to the appropriate vertex type. 
   
@@ -252,6 +255,9 @@ bool model_loader_load(ModelLoader& out_loader, const freya::FilePath& path) {
   data.parent_dir = path;
   data.loader     = &out_loader;
 
+  // Convert the name of the model
+  out_loader.name = scene->mName.C_Str();
+  
   // Queue up all of the meshes that need to be converted
   load_nodes(scene, &data, scene->mRootNode);
 
@@ -268,6 +274,9 @@ bool model_loader_load(ModelLoader& out_loader, const freya::FilePath& path) {
 }
 
 void model_loader_save(const ModelLoader& loader, freya::File& file) {
+  // Write the name of the model
+  freya::file_write_bytes(file, loader.name);
+
   //
   // Write all of the meshes 
   // 
@@ -317,6 +326,9 @@ void model_loader_save(const ModelLoader& loader, freya::File& file) {
 }
 
 void model_loader_read(ModelLoader& loader, freya::File& file) {
+  // Read the name of the model
+  freya::file_read_bytes(file, &loader.name);
+ 
   //
   // Read all of the meshes 
   // 

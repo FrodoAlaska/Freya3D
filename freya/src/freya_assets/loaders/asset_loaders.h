@@ -27,6 +27,8 @@ struct CubemapLoader {
 /// ----------------------------------------------------------------------
 /// MeshLoader 
 struct MeshLoader {
+  freya::String name;
+
   freya::DynamicArray<freya::Vertex3D> vertices; 
   freya::DynamicArray<freya::u16> indices;
 
@@ -58,6 +60,8 @@ struct MaterialLoader {
 /// ----------------------------------------------------------------------
 /// ModelLoader
 struct ModelLoader {
+  freya::String name;
+
   freya::DynamicArray<MeshLoader> meshes;
   freya::DynamicArray<TextureLoader> textures;
   freya::DynamicArray<MaterialLoader> materials;

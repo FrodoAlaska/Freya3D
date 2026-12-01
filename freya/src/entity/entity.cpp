@@ -465,7 +465,7 @@ ModelComponent& entity_add_model(EntityWorld& world, EntityID& entt, const Asset
     // Create the entity 
 
     EntityDesc entt_desc = {
-      .tag    = "Mesh", 
+      .tag    = model->meshes[i].name, 
       .parent = entt, 
     };
     EntityID mesh_entt = entity_create(world, entt_desc);

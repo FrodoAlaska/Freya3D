@@ -340,7 +340,9 @@ static void read_models(File& file, AssetGroup& group) {
       remaps.emplace_back(mesh.material_index);
     }
 
+    //
     // Push the textures
+    //
 
     DynamicArray<AssetID> textures; 
     textures.reserve(model.textures.size());
@@ -350,7 +352,9 @@ static void read_models(File& file, AssetGroup& group) {
       memory_free(texture.data);
     }
 
+    //
     // Push the new materials
+    //
 
     DynamicArray<AssetID> materials; 
     materials.reserve(model.materials.size());
@@ -377,7 +381,7 @@ static void read_models(File& file, AssetGroup& group) {
     }
 
     // Add the cubemap to the group
-    group.named_ids[name] = asset_group_push_model(group.id, meshes, materials, remaps); 
+    group.named_ids[name] = asset_group_push_model(group.id, meshes, materials, remaps, model.name); 
 
     // Done!
     FREYA_LOG_DEBUG("Loaded model \'%s\' from frpkg ", name.c_str());
@@ -910,7 +914,8 @@ AssetID asset_group_push_mesh(const AssetGroupID& group_id,
                               const sg_buffer_desc& vertex_desc,
                               const sg_buffer_desc& index_desc, 
                               u32 elements_count, 
-                              const BoundingBox& bounds) {
+                              const BoundingBox& bounds, 
+                              const String& name) {
 
   GROUP_CHECK(group_id);
   AssetGroup& group = s_manager.groups[group_id.get_id()];
@@ -923,6 +928,8 @@ AssetID asset_group_push_mesh(const AssetGroupID& group_id,
   // Create the mesh
 
   Mesh mesh = {
+    .name = name,
+
     .vertex_buffer = asset_group_get_buffer(vertex_id),
     .index_buffer  = asset_group_get_buffer(index_id),
 
@@ -937,13 +944,14 @@ AssetID asset_group_push_mesh(const AssetGroupID& group_id,
   
   // Done!
   
-  FREYA_LOG_DEBUG("Group \'%s\' pushed mesh:", group.name.c_str());
+  FREYA_LOG_DEBUG("Group \'%s\' pushed mesh \'%s\':", group.name.c_str(), name.c_str());
   return id;
 }
 
 AssetID asset_group_push_mesh(const AssetGroupID& group_id, 
                               const DynamicArray<Vertex3D>& vertices, 
-                              const DynamicArray<u16>& indices) {
+                              const DynamicArray<u16>& indices, 
+                              const String& name) {
   GROUP_CHECK(group_id);
   AssetGroup& group = s_manager.groups[group_id.get_id()];
 
@@ -964,7 +972,7 @@ AssetID asset_group_push_mesh(const AssetGroupID& group_id,
 
   // Create the mesh
 
-  AssetID id = asset_group_push_mesh(group_id, vert_desc, idx_desc, indices.size(), bounds);
+  AssetID id = asset_group_push_mesh(group_id, vert_desc, idx_desc, indices.size(), bounds, name);
   FREYA_LOG_DEBUG("     Vertices   = %zu", vertices.size());
   FREYA_LOG_DEBUG("     Indices    = %zu", indices.size());
   FREYA_LOG_DEBUG("     Min bounds = %s", vec3_to_string(bounds.min).c_str());
@@ -974,7 +982,7 @@ AssetID asset_group_push_mesh(const AssetGroupID& group_id,
   return id;
 } 
 
-AssetID asset_group_push_mesh(const AssetGroupID& group_id, const MeshType type) {
+AssetID asset_group_push_mesh(const AssetGroupID& group_id, MeshType type, const String& name) {
   GROUP_CHECK(group_id);
   AssetGroup& group = s_manager.groups[group_id.get_id()];
 
@@ -984,7 +992,7 @@ AssetID asset_group_push_mesh(const AssetGroupID& group_id, const MeshType type)
   mesh_loader_load(loader, type);
 
   // Done!
-  return asset_group_push_mesh(group_id, loader.vertices, loader.indices);
+  return asset_group_push_mesh(group_id, loader.vertices, loader.indices, name);
 }
 
 AssetID asset_group_push_material(const AssetGroupID& group_id, const MaterialDesc& desc) {
@@ -1056,12 +1064,15 @@ AssetID asset_group_push_material(const AssetGroupID& group_id, const MaterialDe
 AssetID asset_group_push_model(const AssetGroupID& group_id, 
                                const DynamicArray<AssetID>& meshes, 
                                const DynamicArray<AssetID>& materials,
-                               const DynamicArray<i8>& material_remaps) {
+                               const DynamicArray<i8>& material_remaps, 
+                               const String& name) {
   GROUP_CHECK(group_id);
   AssetGroup& group = s_manager.groups[group_id.get_id()];
  
   // Allocate the model 
+  
   Model* model = new Model{};
+  model->name  = name;
 
   // Push all of the meshes
   // @TODO (Assets/model): Copying the meshes... is that a good idea??
@@ -1086,7 +1097,7 @@ AssetID asset_group_push_model(const AssetGroupID& group_id,
   
   // Some useful debug info
   
-  FREYA_LOG_DEBUG("Group \'%s\' pushed model:", group.name.c_str());
+  FREYA_LOG_DEBUG("Group \'%s\' pushed model \'%s\':", group.name.c_str(), name.c_str());
   FREYA_LOG_DEBUG("     Meshes    = \'%zu\'", model->meshes.size());
   FREYA_LOG_DEBUG("     Materials = \'%zu\'", model->materials.size());
 

@@ -1,19 +1,28 @@
 # TODO 
 
-## Important Features
+## Features
 
-- Renderer
-    - [x] Shadows 
-    - [x] Post-process effects (bloom, blur, etc...)
-    - [] Particles (CPU, but GPU-based is going to be better) 
-    - [] IBL (Image-Based Lighting)
-    - [] Frustrum culling (and maybe look into acceleration spatial structures)
+- [] v2026.4 
+    - [] Renderer
+        - [x] Shadows 
+        - [x] Post-process effects (bloom, blur, etc...)
+        - [] Particles (CPU, but GPU-based is going to be better) 
+        - [] IBL (Image-Based Lighting)
+        - [] Frustrum culling (and maybe look into acceleration spatial structures)
+    - [] UI 
+        - [] Think about how to implement a 2D UI system...
+        - [] Maybe have a completely seperate renderer to handle the 2D stuff 
+    - [] Entities/Scene 
+        - [] Add instancing 
 
-- Entities/Scene 
-    - [] Meshes and models should have the loaded names from the disk
-    - [] Maybe actually add a scene system?
-    - [] Go full in-depth into the scene tree system with a root entity 
-    - [] Add instancing 
+- [] v2026.5 
+    - [] Renderer
+        - [] Particles 
+        - [] Animations
+        - [] Decals
+    - [] Entities/Scene 
+        - [] Maybe actually add a scene system?
+        - [] Go full in-depth into the scene tree system with a root entity 
 
 ## Immediate 
 
@@ -31,10 +40,6 @@
 - Renderer
     - We should think about the vertex situation. Should we have one unifying vertex type or multiple???
 
-- 2D UI
-    - Maybe have a completely seperate renderer to handle the 2D stuff 
-    - We already the code for it. We just need to push it in
-
 - Billboard sprites
     - The rotations of the billboard on the X-axis are flipped for some reason, and I cannot fix them
     - Mabye have a better system for animated billboards that we can use on the GPU side
@@ -42,16 +47,12 @@
 ## Future Plans
 
 - Renderer 
-    - [PRIORITY: HIGH] - Decals 
     - [PRIORITY: HIGH] - Ambient occlusion textures
 
     - [PRIORITY: MEDIUM] - Global illumination
     
     - [PRIORITY: LOW] - Add cascaded shadow maps
     - [PRIORITY: LOW] - Point light shadows      
-
-- Animations 
-    - Do we implement 3D skeletal animations, or just use billboards for now?
 
 - Multi-threading
     - ???
