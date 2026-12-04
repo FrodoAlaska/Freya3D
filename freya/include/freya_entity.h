@@ -192,7 +192,7 @@ struct BillboardComponent {
 struct StaticBodyComponent {
   /// The internal handle of the physics body, 
   /// to be used with `physics_body_*` functions.
-  PhysicsBody* body = nullptr; 
+  PhysicsBodyID body; 
 
   /// Function pointers that will be called either 
   /// on collision enter or collision exit.
@@ -208,7 +208,7 @@ struct StaticBodyComponent {
 struct DynamicBodyComponent {
   /// The internal handle of the physics body, 
   /// to be used with `physics_body_*` functions.
-  PhysicsBody* body = nullptr; 
+  PhysicsBodyID body; 
 
   /// Function pointers that will be called either 
   /// on collision enter or collision exit.
@@ -224,13 +224,17 @@ struct DynamicBodyComponent {
 struct CharacterComponent {
   /// The internal handle of the character body, 
   /// to be used with `character_body_*` functions.
-  Character* character = nullptr; 
+  CharacterRef character = nullptr; 
 
   /// Function pointers that will be called either 
   /// on collision enter or collision exit.
   
   OnCollisionFn enter_func = nullptr;
   OnCollisionFn exit_func  = nullptr;
+
+  /// The max distance between the floor and the character to still
+  /// consider the character standing on the floor.
+  f32 collision_tolerance  = 0.05f;
 };
 /// CharacterComponent
 /// ----------------------------------------------------------------------
@@ -379,7 +383,8 @@ FREYA_API DynamicBodyComponent& entity_add_dynamic_body(EntityWorld& world,
                                                         const OnCollisionFn& exit_func  = nullptr);
 
 /// A helper function to add a character body to `entt`, using the information 
-/// in `desc`, and `coll_func` to call later on collision events. 
+/// in `desc` with `collision_tolerance` to use every character update, and 
+/// `enter_func` and `exit_func` to call later on collision events. 
 ///
 /// @NOTE: The position, rotation, and user data of the given `desc` will be
 /// set inside the function using the transform of `entt` and its ID respectively.
@@ -388,7 +393,8 @@ FREYA_API CharacterComponent& entity_add_character_body(EntityWorld& world,
                                                         EntityID& entt, 
                                                         CharacterBodyDesc& desc, 
                                                         const OnCollisionFn& enter_func = nullptr, 
-                                                        const OnCollisionFn& exit_func  = nullptr);
+                                                        const OnCollisionFn& exit_func  = nullptr, 
+                                                        f32 collision_tolerance         = 0.05f);
 
 /// Retrieve a reference to a generic component `Comp` from `entt` that lives in the given `world`.
 ///

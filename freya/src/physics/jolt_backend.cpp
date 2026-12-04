@@ -45,16 +45,6 @@
 namespace freya { // Start of freya
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// Defines
-
-#define BODY_CHECK(body)     FREYA_DEBUG_ASSERT((body && body->handle), "Trying to access a physics body with an invalid ID")
-#define COLLIDER_CHECK(coll) FREYA_DEBUG_ASSERT((coll && coll->handle), "Trying to access a collider with an invalid ID")
-#define CHARACTER_CHECK(ch)  FREYA_DEBUG_ASSERT((ch && ch->handle), "Trying to access a character with an invalid ID")
-
-/// Defines
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
 /// Consts
 
 const f64 PHYSICS_FIXED_DELTA_TIME = 1 / 60.0;
@@ -80,37 +70,6 @@ static bool assert_impl(const char* expr, const char* msg, const char* file, JPH
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// PhysicsBody
-struct PhysicsBody {
-  JPH::Body* handle  = nullptr;
-  u64 user_data      = 0;
-  Collider* collider = nullptr;
-};
-/// PhysicsBody
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
-/// Character
-struct Character {
-  JPH::Ref<JPH::Character> handle = nullptr;
-  u64 user_data                   = 0;
-  Collider* collider              = nullptr;
-};
-/// Character
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
-/// Collider
-struct Collider {
-  JPH::Ref<JPH::Shape> handle = nullptr;
-  ColliderType type;
-
-  Vec3 extents = Vec3(0.0f);
-};
-/// Collider
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
 /// FRBodyActivationListener  
 class FRBodyActivationListener : public JPH::BodyActivationListener
 {
@@ -118,7 +77,7 @@ public:
 	void OnBodyActivated(const JPH::BodyID &inBodyID, JPH::uint64 inBodyUserData) override {
     Event event = {
       .type = EVENT_PHYSICS_BODY_ACTIVATED,
-      .body = reinterpret_cast<PhysicsBody*>(inBodyUserData), 
+      .body = inBodyID,
     };
     event_dispatch(event);
 	}
@@ -126,7 +85,7 @@ public:
 	void OnBodyDeactivated(const JPH::BodyID &inBodyID, JPH::uint64 inBodyUserData) override {
     Event event = {
       .type = EVENT_PHYSICS_BODY_DEACTIVATED,
-      .body = reinterpret_cast<PhysicsBody*>(inBodyUserData), 
+      .body = inBodyID,
     };
     event_dispatch(event);
 	}
@@ -151,8 +110,8 @@ public:
                       const JPH::ContactManifold& inManifold, 
                       JPH::ContactSettings& ioSettings) override {
     CollisionData data = {
-      .body1 = reinterpret_cast<PhysicsBody*>(inBody1.GetUserData()), 
-      .body2 = reinterpret_cast<PhysicsBody*>(inBody2.GetUserData()), 
+      .body1 = inBody1.GetID(),
+      .body2 = inBody2.GetID(),
 
       .base_offset       = jph_vec3_to_vec3(inManifold.mBaseOffset), 
       .normal            = jph_vec3_to_vec3(inManifold.mWorldSpaceNormal),
@@ -171,8 +130,8 @@ public:
                           const JPH::ContactManifold& inManifold, 
                           JPH::ContactSettings& ioSettings) override {
     CollisionData data = {
-      .body1 = reinterpret_cast<PhysicsBody*>(inBody1.GetUserData()), 
-      .body2 = reinterpret_cast<PhysicsBody*>(inBody2.GetUserData()), 
+      .body1 = inBody1.GetID(),
+      .body2 = inBody2.GetID(),
 
       .base_offset       = jph_vec3_to_vec3(inManifold.mBaseOffset), 
       .normal            = jph_vec3_to_vec3(inManifold.mWorldSpaceNormal),
@@ -217,8 +176,7 @@ struct PhysicsWorld {
 
   JPH::BodyInterface* body_interface;
 
-  f32 collision_tolerance = 0.05f;
-  bool is_paused          = false;
+  bool is_paused = false;
   
   f32 speed    = 1.0f;
   f32 timestep = PHYSICS_FIXED_DELTA_TIME;
@@ -404,7 +362,7 @@ void physics_world_shutdown() {
   delete s_world;
 }
  
-void physics_world_step(const i32 collision_steps) {
+void physics_world_step(i32 collision_steps) {
   FREYA_PROFILE_FUNCTION();
 
   if(s_world->is_paused) {
@@ -430,14 +388,10 @@ void physics_world_optimize_broadphase() {
   s_world->physics_system.OptimizeBroadPhase();
 }
 
-PhysicsBody* physics_world_create_body(const PhysicsBodyDesc& desc) {
-  COLLIDER_CHECK(desc.collider);
-  
-  PhysicsBody* fr_body = new PhysicsBody{};
+PhysicsBodyID physics_world_create_body(const PhysicsBodyDesc& desc) {
+  // Setup the body's settings
 
-  // Create the Jolt body
-
-  JPH::BodyCreationSettings body_settings(desc.collider->handle, 
+  JPH::BodyCreationSettings body_settings(desc.collider, 
                                           vec3_to_jph_vec3(desc.position), 
                                           quat_to_jph_quat(desc.rotation), 
                                           body_type_to_jph_body_type(desc.type), 
@@ -447,114 +401,73 @@ PhysicsBody* physics_world_create_body(const PhysicsBodyDesc& desc) {
   body_settings.mFriction      = desc.friction;
   body_settings.mGravityFactor = desc.gravity_factor;
   body_settings.mIsSensor      = desc.is_sensor;  
-  body_settings.mUserData      = (JPH::uint64)fr_body;
+  body_settings.mUserData      = desc.user_data;
 
-  // Create our body
+  // Create the body
  
-  fr_body->handle      = s_world->body_interface->CreateBody(body_settings); 
-  fr_body->collider    = (Collider*)desc.collider; 
-  fr_body->user_data   = desc.user_data;
-
-  return fr_body;
+  JPH::Body* body = s_world->body_interface->CreateBody(body_settings); 
+  return body->GetID();
 }
 
-void physics_world_add_body(const PhysicsBody* body, const bool is_active) {
-  BODY_CHECK(body);
-
+void physics_world_add_body(const PhysicsBodyID& body, bool is_active) {
   JPH::EActivation active = is_active ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
-  s_world->body_interface->AddBody(body->handle->GetID(), active);
+  s_world->body_interface->AddBody(body, active);
 }
 
-void physics_world_add_character(const Character* character, const bool is_active) {
-  CHARACTER_CHECK(character);
-
+void physics_world_add_character(CharacterRef character, bool is_active) {
   JPH::EActivation activate = is_active ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
-  character->handle->AddToPhysicsSystem(activate);
+  character->AddToPhysicsSystem(activate);
 }
 
-PhysicsBody* physics_world_create_and_add_body(const PhysicsBodyDesc& desc, const bool is_active) {
-  PhysicsBody* body = physics_world_create_body(desc);
+PhysicsBodyID physics_world_create_and_add_body(const PhysicsBodyDesc& desc, bool is_active) {
+  PhysicsBodyID body = physics_world_create_body(desc);
   physics_world_add_body(body, is_active);
 
   return body;
 }
 
-PhysicsBatchHandle physics_world_prepare_bodies(PhysicsBody** bodies, const sizei count) {
-  // @TEMP (Physics): This works for now, but it's not the pretiest thing ever 
-  // Convert our physics body struct into BodyIDs. 
-
-  DynamicArray<JPH::BodyID> body_ids;
-  body_ids.reserve(count);
-
-  for(sizei i = 0; i < count; i++) {
-    body_ids.emplace_back(bodies[i]->handle->GetID());
-  }
-
+PhysicsBatchHandle physics_world_prepare_bodies(const DynamicArray<PhysicsBodyID>& bodies) {
   // Initiate the prepare process
-  return (PhysicsBatchHandle)s_world->body_interface->AddBodiesPrepare(body_ids.data(), (i32)body_ids.size());
+  return (PhysicsBatchHandle)s_world->body_interface->AddBodiesPrepare((JPH::BodyID*)bodies.data(), (i32)bodies.size());
 }
 
-void physics_world_finalize_bodies(PhysicsBody** bodies, const sizei count, PhysicsBatchHandle batch_handle, const bool is_active) {
+void physics_world_finalize_bodies(const DynamicArray<PhysicsBodyID>& bodies, 
+                                   PhysicsBatchHandle batch_handle, 
+                                   bool is_active) {
   JPH::EActivation active = is_active ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
   
-  // @TEMP (Physics): This works for now, but it's not the pretiest thing ever 
-  // Convert our physics body struct into BodyIDs. 
-
-  DynamicArray<JPH::BodyID> body_ids;
-  body_ids.reserve(count);
-
-  for(sizei i = 0; i < count; i++) {
-    body_ids.emplace_back(bodies[i]->handle->GetID());
-  }
-
   // Initiate the prepare process
-  return s_world->body_interface->AddBodiesFinalize(body_ids.data(), (i32)body_ids.size(), (JPH::BodyInterface::AddState)batch_handle, active);
+  return s_world->body_interface->AddBodiesFinalize((JPH::BodyID*)bodies.data(), 
+                                                    (i32)bodies.size(), 
+                                                    (JPH::BodyInterface::AddState)batch_handle, 
+                                                    active);
 }
 
-void physics_world_abort_bodies(PhysicsBody** bodies, const sizei count, PhysicsBatchHandle batch_handle) {
-  // @TEMP (Physics): This works for now, but it's not the pretiest thing ever 
-  // Convert our physics body struct into BodyIDs. 
-
-  DynamicArray<JPH::BodyID> body_ids;
-  body_ids.reserve(count);
-
-  for(sizei i = 0; i < count; i++) {
-    body_ids.emplace_back(bodies[i]->handle->GetID());
-  }
-
+void physics_world_abort_bodies(const DynamicArray<PhysicsBodyID>& bodies, PhysicsBatchHandle batch_handle) {
   // Initiate the prepare process
-  return s_world->body_interface->AddBodiesAbort(body_ids.data(), (i32)body_ids.size(), (JPH::BodyInterface::AddState)batch_handle);
+  return s_world->body_interface->AddBodiesAbort((JPH::BodyID*)bodies.data(), 
+                                                 (i32)bodies.size(), 
+                                                 (JPH::BodyInterface::AddState)batch_handle);
 }
 
-void physics_world_remove_body(PhysicsBody* body) {
-  BODY_CHECK(body);
-  
-  s_world->body_interface->RemoveBody(body->handle->GetID());
+void physics_world_remove_body(PhysicsBodyID& body) {
+  s_world->body_interface->RemoveBody(body);
 }
 
-void physics_world_destroy_body(PhysicsBody** body) {
-  BODY_CHECK((*body));
-  
-  s_world->body_interface->DestroyBody((*body)->handle->GetID());
-  (*body)->handle = nullptr;
-
-  delete (*body)->collider;
-  delete (*body);
-
-  *body = nullptr;
+void physics_world_destroy_body(PhysicsBodyID& body) {
+  s_world->body_interface->DestroyBody(body);
 }
 
-void physics_world_remove_and_destroy_body(PhysicsBody** body) {
-  physics_world_remove_body(*body);
+void physics_world_remove_and_destroy_body(PhysicsBodyID& body) {
+  physics_world_remove_body(body);
   physics_world_destroy_body(body);
 }
 
-void physics_world_remove_character(Character* character) {
-  CHARACTER_CHECK(character);
-  character->handle->RemoveFromPhysicsSystem();
+void physics_world_remove_character(CharacterRef character) {
+  character->RemoveFromPhysicsSystem();
 }
 
-const bool physics_world_cast_ray(const RayCastDesc& cast_desc) {
+bool physics_world_cast_ray(const RayCastDesc& cast_desc) {
   const JPH::BroadPhaseQuery& broad_phase = s_world->physics_system.GetBroadPhaseQuery();
   
   // Cast the ray into the Jolt world
@@ -578,7 +491,7 @@ const bool physics_world_cast_ray(const RayCastDesc& cast_desc) {
                           (s_world->body_interface->GetCenterOfMassPosition(result->mBodyID) - ray.mOrigin);
 
     RayCastResult ray_result = {
-      .body          = reinterpret_cast<PhysicsBody*>(s_world->body_interface->GetUserData(result->mBodyID)), 
+      .body          = result->mBodyID, 
       .point         = jph_vec3_to_vec3(hit_point),
       .ray_direction = cast_desc.direction, 
     };
@@ -638,7 +551,7 @@ void physics_world_toggle_paused() {
   s_world->is_paused = !s_world->is_paused;
 }
 
-const bool physics_world_is_paused() {
+bool physics_world_is_paused() {
   return s_world->is_paused;
 }
 
@@ -648,217 +561,174 @@ const bool physics_world_is_paused() {
 ///---------------------------------------------------------------------------------------------------------------------
 /// Physics body functions
 
-void physics_body_set_position(PhysicsBody* body, const Vec3 position, const bool activate) {
-  BODY_CHECK(body);
-
+void physics_body_set_position(PhysicsBodyID& body, const Vec3& position, bool activate) {
   JPH::EActivation active = activate ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
-  s_world->body_interface->SetPosition(body->handle->GetID(), vec3_to_jph_vec3(position), active);
+  s_world->body_interface->SetPosition(body, vec3_to_jph_vec3(position), active);
 }
 
-void physics_body_set_rotation(PhysicsBody* body, const Quat rotation, const bool activate) {
-  BODY_CHECK(body);
-
+void physics_body_set_rotation(PhysicsBodyID& body, const Quat& rotation, bool activate) {
   JPH::EActivation active = activate ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
-  s_world->body_interface->SetRotation(body->handle->GetID(), quat_to_jph_quat(rotation), active);
+  s_world->body_interface->SetRotation(body, quat_to_jph_quat(rotation), active);
 }
 
-void physics_body_set_rotation(PhysicsBody* body, const Vec3 axis, const f32 angle, const bool activate) {
-  BODY_CHECK(body);
- 
+void physics_body_set_rotation(PhysicsBodyID& body, const Vec3& axis, f32 angle, bool activate) {
   JPH::EActivation active = activate ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
   JPH::Quat rotation      = quat_to_jph_quat(quat_angle_axis(axis, angle));
   
-  s_world->body_interface->SetRotation(body->handle->GetID(), rotation, active);
+  s_world->body_interface->SetRotation(body, rotation, active);
 }
 
-void physics_body_set_transform(PhysicsBody* body, const Transform& transform, const bool activate) {
-  BODY_CHECK(body);
- 
+void physics_body_set_transform(PhysicsBodyID& body, const Transform& transform, bool activate) {
   JPH::EActivation active = activate ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
   JPH::Vec3 position      = vec3_to_jph_vec3(transform._position);
   JPH::Quat rotation      = quat_to_jph_quat(transform._rotation);
 
-  s_world->body_interface->SetPositionAndRotation(body->handle->GetID(), position, rotation, active);
+  s_world->body_interface->SetPositionAndRotation(body, position, rotation, active);
 }
 
-void physics_body_set_linear_velocity(PhysicsBody* body, const Vec3 velocity) {
-  BODY_CHECK(body);
-  body->handle->SetLinearVelocity(vec3_to_jph_vec3(velocity));
+void physics_body_set_linear_velocity(PhysicsBodyID& body, const Vec3& velocity) {
+  s_world->body_interface->SetLinearVelocity(body, vec3_to_jph_vec3(velocity));
 }
 
-void physics_body_set_angular_velocity(PhysicsBody* body, const Vec3 velocity) {
-  BODY_CHECK(body);
-  body->handle->SetAngularVelocity(vec3_to_jph_vec3(velocity));
+void physics_body_set_angular_velocity(PhysicsBodyID& body, const Vec3& velocity) {
+  s_world->body_interface->SetAngularVelocity(body, vec3_to_jph_vec3(velocity));
 }
 
-void physics_body_set_active(PhysicsBody* body, const bool active) {
-  BODY_CHECK(body);
- 
+void physics_body_set_active(PhysicsBodyID& body, bool active) {
   if(active) {
-    s_world->body_interface->ActivateBody(body->handle->GetID());
+    s_world->body_interface->ActivateBody(body);
   }
   else {
-    s_world->body_interface->DeactivateBody(body->handle->GetID());
+    s_world->body_interface->DeactivateBody(body);
   }
 }
 
-void physics_body_set_user_data(PhysicsBody* body, const u64 user_data) {
-  BODY_CHECK(body);
-  body->user_data = user_data;
+void physics_body_set_user_data(PhysicsBodyID& body, u64 user_data) {
+  s_world->body_interface->SetUserData(body, (JPH::uint64)user_data);
 }
 
-void physics_body_set_layer(PhysicsBody* body, const PhysicsObjectLayer layer) {
-  BODY_CHECK(body);
-  s_world->body_interface->SetObjectLayer(body->handle->GetID(), (JPH::ObjectLayer)layer);
+void physics_body_set_layer(PhysicsBodyID& body, PhysicsObjectLayer layer) {
+  s_world->body_interface->SetObjectLayer(body, (JPH::ObjectLayer)layer);
 }
 
-void physics_body_set_restitution(PhysicsBody* body, const f32 restitution) {
-  BODY_CHECK(body);
-  body->handle->SetRestitution(restitution);
+void physics_body_set_restitution(PhysicsBodyID& body, f32 restitution) {
+  s_world->body_interface->SetRestitution(body, restitution);
 }
 
-void physics_body_set_friction(PhysicsBody* body, const f32 friction) {
-  BODY_CHECK(body);
-  body->handle->SetFriction(friction);
+void physics_body_set_friction(PhysicsBodyID& body, f32 friction) {
+  s_world->body_interface->SetFriction(body, friction);
 }
 
-void physics_body_set_gravity_factor(PhysicsBody* body, const f32 factor) {
-  BODY_CHECK(body);
-  body->handle->GetMotionProperties()->SetGravityFactor(factor);
+void physics_body_set_gravity_factor(PhysicsBodyID& body, f32 factor) {
+  s_world->body_interface->SetGravityFactor(body, factor);
 }
 
-void physics_body_set_type(PhysicsBody* body, const PhysicsBodyType type) {
-  BODY_CHECK(body);
-  
-  body->handle->SetMotionType(body_type_to_jph_body_type(type));
-}
-
-void physics_body_set_collider(PhysicsBody* body, const Collider* collider, const bool activate) {
-  BODY_CHECK(body);
-  COLLIDER_CHECK(collider);
-  
+void physics_body_set_type(PhysicsBodyID& body, PhysicsBodyType type, bool activate) {
   JPH::EActivation active = activate ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
-  s_world->body_interface->SetShape(body->handle->GetID(), collider->handle, true, active);
-
-  body->collider = (Collider*)collider;
+  s_world->body_interface->SetMotionType(body, body_type_to_jph_body_type(type), active);
 }
 
-void physics_body_apply_linear_velocity(PhysicsBody* body, const Vec3 velocity) {
-  BODY_CHECK(body);
-  s_world->body_interface->AddLinearVelocity(body->handle->GetID(), vec3_to_jph_vec3(velocity));
+void physics_body_set_collider(PhysicsBodyID& body, ColliderRef collider, bool activate) {
+  JPH::EActivation active = activate ? JPH::EActivation::Activate : JPH::EActivation::DontActivate;
+  s_world->body_interface->SetShape(body, collider, true, active);
 }
 
-void physics_body_apply_force(PhysicsBody* body, const Vec3 force) {
-  BODY_CHECK(body);
-  body->handle->AddForce(vec3_to_jph_vec3(force));
+void physics_body_apply_linear_velocity(PhysicsBodyID& body, const Vec3& velocity) {
+  s_world->body_interface->AddLinearVelocity(body, vec3_to_jph_vec3(velocity));
 }
 
-void physics_body_apply_force_at(PhysicsBody* body, const Vec3 force, const Vec3 point) {
-  BODY_CHECK(body);
-  body->handle->AddForce(vec3_to_jph_vec3(force), vec3_to_jph_vec3(point));
+void physics_body_apply_force(PhysicsBodyID& body, const Vec3& force) {
+  s_world->body_interface->AddForce(body, vec3_to_jph_vec3(force));
 }
 
-void physics_body_apply_torque(PhysicsBody* body, const Vec3 torque) {
-  BODY_CHECK(body);
-  body->handle->AddTorque(vec3_to_jph_vec3(torque));
+void physics_body_apply_force_at(PhysicsBodyID& body, const Vec3& force, const Vec3& point) {
+  s_world->body_interface->AddForce(body, vec3_to_jph_vec3(force), vec3_to_jph_vec3(point));
 }
 
-void physics_body_apply_impulse(PhysicsBody* body, const Vec3 impulse) {
-  BODY_CHECK(body);
-  body->handle->AddImpulse(vec3_to_jph_vec3(impulse));
+void physics_body_apply_torque(PhysicsBodyID& body, const Vec3& torque) {
+  s_world->body_interface->AddTorque(body, vec3_to_jph_vec3(torque));
 }
 
-void physics_body_apply_impulse_at(PhysicsBody* body, const Vec3 impulse, const Vec3 point) {
-  BODY_CHECK(body);
-  body->handle->AddImpulse(vec3_to_jph_vec3(impulse), vec3_to_jph_vec3(point));
+void physics_body_apply_impulse(PhysicsBodyID& body, const Vec3& impulse) {
+  s_world->body_interface->AddImpulse(body, vec3_to_jph_vec3(impulse));
 }
 
-void physics_body_apply_angular_impulse(PhysicsBody* body, const Vec3 impulse) {
-  BODY_CHECK(body);
-  s_world->body_interface->AddAngularImpulse(body->handle->GetID(), vec3_to_jph_vec3(impulse));
+void physics_body_apply_impulse_at(PhysicsBodyID& body, const Vec3& impulse, const Vec3& point) {
+  s_world->body_interface->AddImpulse(body, vec3_to_jph_vec3(impulse), vec3_to_jph_vec3(point));
 }
 
-const Vec3 physics_body_get_position(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return jph_vec3_to_vec3(body->handle->GetPosition());
+void physics_body_apply_angular_impulse(PhysicsBodyID& body, const Vec3& impulse) {
+  s_world->body_interface->AddAngularImpulse(body, vec3_to_jph_vec3(impulse));
 }
 
-const Vec3 physics_body_get_com_position(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return jph_vec3_to_vec3(s_world->body_interface->GetCenterOfMassPosition(body->handle->GetID()));
+Vec3 physics_body_get_position(const PhysicsBodyID& body) {
+  return jph_vec3_to_vec3(s_world->body_interface->GetPosition(body));
 }
 
-const Quat physics_body_get_rotation(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return jph_quat_to_quat(body->handle->GetRotation());
+Vec3 physics_body_get_com_position(const PhysicsBodyID& body) {
+  return jph_vec3_to_vec3(s_world->body_interface->GetCenterOfMassPosition(body));
 }
 
-const Vec3 physics_body_get_linear_velocity(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return jph_vec3_to_vec3(body->handle->GetLinearVelocity());
+Quat physics_body_get_rotation(const PhysicsBodyID& body) {
+  return jph_quat_to_quat(s_world->body_interface->GetRotation(body));
 }
 
-const Vec3 physics_body_get_angular_velocity(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return jph_vec3_to_vec3(body->handle->GetAngularVelocity());
+Vec3 physics_body_get_linear_velocity(const PhysicsBodyID& body) {
+  return jph_vec3_to_vec3(s_world->body_interface->GetLinearVelocity(body));
 }
 
-const bool physics_body_is_active(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return body->handle->IsActive();
+Vec3 physics_body_get_angular_velocity(const PhysicsBodyID& body) {
+  return jph_vec3_to_vec3(s_world->body_interface->GetAngularVelocity(body));
 }
 
-const bool physics_body_is_sensor(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return body->handle->IsSensor();
+bool physics_body_is_active(const PhysicsBodyID& body) {
+  return s_world->body_interface->IsActive(body);
 }
 
-const bool physics_body_is_valid(const PhysicsBody* body) {
-  return (body && body->handle);
+bool physics_body_is_sensor(const PhysicsBodyID& body) {
+  return s_world->body_interface->IsSensor(body);
 }
 
-const u64 physics_body_get_user_data(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return body->user_data;
+bool physics_body_is_valid(const PhysicsBodyID& body) {
+  return !body.IsInvalid();
 }
 
-const PhysicsObjectLayer physics_body_get_layer(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return (PhysicsObjectLayer)body->handle->GetObjectLayer();
+u64 physics_body_get_user_data(const PhysicsBodyID& body) {
+  return s_world->body_interface->GetUserData(body);
 }
 
-const f32 physics_body_get_restitution(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return body->handle->GetRestitution();
+PhysicsObjectLayer physics_body_get_layer(const PhysicsBodyID& body) {
+  return (PhysicsObjectLayer)s_world->body_interface->GetObjectLayer(body);
 }
 
-const f32 physics_body_get_friction(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return body->handle->GetFriction();
+f32 physics_body_get_restitution(const PhysicsBodyID& body) {
+  return s_world->body_interface->GetRestitution(body);
 }
 
-const f32 physics_body_get_gravity_factor(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return body->handle->GetMotionProperties()->GetGravityFactor();
+f32 physics_body_get_friction(const PhysicsBodyID& body) {
+  return s_world->body_interface->GetFriction(body);
 }
 
-const PhysicsBodyType physics_body_get_type(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return jph_body_type_to_body_type(body->handle->GetMotionType());
+f32 physics_body_get_gravity_factor(const PhysicsBodyID& body) {
+  return s_world->body_interface->GetGravityFactor(body);
 }
 
-void physics_body_get_transform(const PhysicsBody* body, Transform& out_trans) {
-  BODY_CHECK(body);
+PhysicsBodyType physics_body_get_type(const PhysicsBodyID& body) {
+  return jph_body_type_to_body_type(s_world->body_interface->GetMotionType(body));
+}
 
-  transform_translate(out_trans, jph_vec3_to_vec3(body->handle->GetPosition()));
-  transform_rotate(out_trans, jph_quat_to_quat(body->handle->GetRotation()));
+void physics_body_get_transform(const PhysicsBodyID& body, Transform& out_trans) {
+  Vec3 position = physics_body_get_position(body);
+  Quat rotation = physics_body_get_rotation(body);
+
+  transform_translate(out_trans, position);
+  transform_rotate(out_trans, rotation);
 
   transform_apply(out_trans);
 }
 
-Collider* physics_body_get_collider(const PhysicsBody* body) {
-  BODY_CHECK(body);
-  return body->collider;
+ColliderRefConst physics_body_get_collider(const PhysicsBodyID& body) {
+  return s_world->body_interface->GetShape(body);
 }
 
 /// Physics body functions
@@ -867,7 +737,7 @@ Collider* physics_body_get_collider(const PhysicsBody* body) {
 ///---------------------------------------------------------------------------------------------------------------------
 /// Collider functions
 
-Collider* collider_create(const Vec3& half_size) {
+ColliderRef collider_create(const Vec3& half_size) {
   // Create the Jolt shape
 
   JPH::BoxShapeSettings shape_settings(vec3_to_jph_vec3(half_size));
@@ -878,17 +748,11 @@ Collider* collider_create(const Vec3& half_size) {
     return nullptr;
   }
 
-  // Create the collider from the shape
-
-  Collider* collider = new Collider{};
-  collider->handle   = result.Get();
-  collider->type     = COLLIDER_BOX;
-  collider->extents  = half_size;
-
-  return collider;
+  // Done!
+  return result.Get();
 }
 
-Collider* collider_create(f32 radius) {
+ColliderRef collider_create(f32 radius) {
   // Create the Jolt shape
 
   JPH::SphereShapeSettings shape_settings(radius);
@@ -899,17 +763,11 @@ Collider* collider_create(f32 radius) {
     return nullptr;
   }
 
-  // Create the collider from the shape
-
-  Collider* collider = new Collider{};
-  collider->handle   = result.Get();
-  collider->type     = COLLIDER_SPHERE;
-  collider->extents  = Vec3(radius);
-
-  return collider;
+  // Done!
+  return result.Get();
 }
 
-Collider* collider_create(f32 half_height, f32 radius) {
+ColliderRef collider_create(f32 half_height, f32 radius) {
   // Create the Jolt shape
 
   JPH::CapsuleShapeSettings shape_settings(half_height, radius);
@@ -920,24 +778,16 @@ Collider* collider_create(f32 half_height, f32 radius) {
     return nullptr;
   }
 
-  // Create the collider from the shape
-
-  Collider* collider = new Collider{};
-  collider->handle   = result.Get();
-  collider->type     = COLLIDER_CAPSULE;
-  collider->extents  = Vec3(radius, half_height, 0.0f);
-
-  return collider;
+  // Done!
+  return result.Get();
 }
 
-ColliderType collider_get_type(const Collider* collider) {
-  COLLIDER_CHECK(collider);
-  return collider->type;
-}
-
-Vec3 collider_get_extents(const Collider* collider) {
-  COLLIDER_CHECK(collider);
-  return collider->extents;
+AABox collider_get_local_aabb(const ColliderRef collider) {
+  JPH::AABox aabb = collider->GetLocalBounds();
+  return AABox {
+    .min = jph_vec3_to_vec3(aabb.mMin), 
+    .max = jph_vec3_to_vec3(aabb.mMax), 
+  };
 }
 
 /// Collider functions
@@ -946,12 +796,8 @@ Vec3 collider_get_extents(const Collider* collider) {
 ///---------------------------------------------------------------------------------------------------------------------
 /// Character body functions
 
-Character* character_body_create(const CharacterBodyDesc& desc) {
-  COLLIDER_CHECK(desc.collider);
-  
-  Character* fr_char = new Character{}; 
-
-  // Create the Jolt character
+CharacterRef character_body_create(const CharacterBodyDesc& desc) {
+  // Setup the character's settings
 
   JPH::Ref<JPH::CharacterSettings> settings = new JPH::CharacterSettings();
 
@@ -962,176 +808,125 @@ Character* character_body_create(const CharacterBodyDesc& desc) {
   settings->mGravityFactor = desc.gravity_factor;
 
   settings->mUp    = vec3_to_jph_vec3(desc.up_axis);
-  settings->mShape = desc.collider->handle;
+  settings->mShape = desc.collider;
+
+  // Create the character
 
   JPH::Ref<JPH::Character> character = new JPH::Character(settings, 
                                                           vec3_to_jph_vec3(desc.position), 
                                                           quat_to_jph_quat(desc.rotation), 
-                                                          (JPH::uint64)fr_char,
+                                                          (JPH::uint64)desc.user_data,
                                                           &s_world->physics_system);
 
-  // Create our character
-
-  fr_char->handle    = character;
-  fr_char->user_data = desc.user_data;
-  fr_char->collider  = (Collider*)desc.collider;
-
-  return fr_char;
+  // Done!
+  return character;
 }
 
-void character_body_destroy(Character** character) {
-  CHARACTER_CHECK((*character));
-  
-  (*character)->handle = nullptr;
-
-  delete (*character)->collider;
-  delete (*character);
-
-  *character = nullptr;
+void character_body_update(CharacterRef character, f32 collision_tolerance) {
+  character->PostSimulation(collision_tolerance);
 }
 
-void character_body_update(Character* character) {
-  CHARACTER_CHECK(character);
-  character->handle->PostSimulation(s_world->collision_tolerance);
+void character_body_set_position(CharacterRef character, const Vec3& position) {
+  character->SetPosition(vec3_to_jph_vec3(position));
 }
 
-void character_body_set_position(Character* character, const Vec3 position) {
-  CHARACTER_CHECK(character);
-  character->handle->SetPosition(vec3_to_jph_vec3(position));
+void character_body_set_rotation(CharacterRef character, const Quat& rotation) {
+  character->SetRotation(quat_to_jph_quat(rotation));
 }
 
-void character_body_set_rotation(Character* character, const Quat rotation) {
-  CHARACTER_CHECK(character);
-  character->handle->SetRotation(quat_to_jph_quat(rotation));
+void character_body_set_rotation(CharacterRef character, const Vec3& axis, f32 angle) {
+  character->SetRotation(quat_to_jph_quat(quat_angle_axis(axis, angle)));
 }
 
-void character_body_set_rotation(Character* character, const Vec3 axis, const f32 angle) {
-  CHARACTER_CHECK(character);
-  character->handle->SetRotation(quat_to_jph_quat(quat_angle_axis(axis, angle)));
+void character_body_set_linear_velocity(CharacterRef character, const Vec3& velocity) {
+  character->SetLinearVelocity(vec3_to_jph_vec3(velocity));
 }
 
-void character_body_set_linear_velocity(Character* character, const Vec3 velocity) {
-  CHARACTER_CHECK(character);
-  character->handle->SetLinearVelocity(vec3_to_jph_vec3(velocity));
+void character_body_set_layer(CharacterRef character, PhysicsObjectLayer layer) {
+  character->SetLayer((JPH::ObjectLayer)layer);
 }
 
-void character_body_set_layer(Character* character, const PhysicsObjectLayer layer) {
-  CHARACTER_CHECK(character);
-  character->handle->SetLayer((JPH::ObjectLayer)layer);
+void character_body_set_slope_angle(CharacterRef character, f32 max_slope_angle) {
+  character->SetMaxSlopeAngle(max_slope_angle);
 }
 
-void character_body_set_slope_angle(Character* character, const f32 max_slope_angle) {
-  CHARACTER_CHECK(character);
-  character->handle->SetMaxSlopeAngle(max_slope_angle);
+void character_body_set_collider(CharacterRef character, const ColliderRef collider, f32 max_penetration_depth) {
+  character->SetShape(collider, max_penetration_depth);
 }
 
-void character_body_set_collider(Character* character, const Collider* collider, const f32 max_penetration_depth) {
-  CHARACTER_CHECK(character);
-  COLLIDER_CHECK(collider); 
-
-  character->handle->SetShape(collider->handle, max_penetration_depth);
-  character->collider = (Collider*)collider;
+void character_body_activate(CharacterRef character) {
+  character->Activate();
 }
 
-void character_body_activate(Character* character) {
-  CHARACTER_CHECK(character);
-  character->handle->Activate();
+void character_body_apply_linear_velocity(CharacterRef character, const Vec3& velocity) {
+  character->AddLinearVelocity(vec3_to_jph_vec3(velocity));
 }
 
-void character_body_apply_linear_velocity(Character* character, const Vec3 velocity) {
-  CHARACTER_CHECK(character);
-  character->handle->AddLinearVelocity(vec3_to_jph_vec3(velocity));
+void character_body_apply_impulse(CharacterRef character, const Vec3& impulse) {
+  character->AddImpulse(vec3_to_jph_vec3(impulse));
 }
 
-void character_body_apply_impulse(Character* character, const Vec3 impulse) {
-  CHARACTER_CHECK(character);
-  character->handle->AddImpulse(vec3_to_jph_vec3(impulse));
+Vec3 character_body_get_position(const CharacterRef character) {
+  return jph_vec3_to_vec3(character->GetPosition());
 }
 
-const Vec3 character_body_get_position(const Character* character) {
-  CHARACTER_CHECK(character);
-  return jph_vec3_to_vec3(character->handle->GetPosition());
+Vec3 character_body_get_com_position(const CharacterRef character) {
+  return jph_vec3_to_vec3(character->GetCenterOfMassPosition());
 }
 
-const Vec3 character_body_get_com_position(const Character* character) {
-  CHARACTER_CHECK(character);
-  return jph_vec3_to_vec3(character->handle->GetCenterOfMassPosition());
+Quat character_body_get_rotation(const CharacterRef character) {
+  return jph_quat_to_quat(character->GetRotation());
 }
 
-const Quat character_body_get_rotation(const Character* character) {
-  CHARACTER_CHECK(character);
-  return jph_quat_to_quat(character->handle->GetRotation());
+Vec3 character_body_get_linear_velocity(const CharacterRef character) {
+  return jph_vec3_to_vec3(character->GetLinearVelocity());
 }
 
-const Vec3 character_body_get_linear_velocity(const Character* character) {
-  CHARACTER_CHECK(character);
-  return jph_vec3_to_vec3(character->handle->GetLinearVelocity());
+PhysicsObjectLayer character_body_get_layer(const CharacterRef character) {
+  return (PhysicsObjectLayer)character->GetLayer();
 }
 
-const PhysicsObjectLayer character_body_get_layer(const Character* character) {
-  CHARACTER_CHECK(character);
-  return (PhysicsObjectLayer)character->handle->GetLayer();
+f32 character_body_get_slope_angle(const CharacterRef character) {
+  return character->GetCosMaxSlopeAngle();
 }
 
-const f32 character_body_get_slope_angle(const Character* character) {
-  CHARACTER_CHECK(character);
-  return character->handle->GetCosMaxSlopeAngle();
-}
-
-void character_body_get_transform(const Character* character, Transform& out_trans) {
-  CHARACTER_CHECK(character);
-
-  transform_translate(out_trans, jph_vec3_to_vec3(character->handle->GetCenterOfMassPosition()));
-  transform_rotate(out_trans, jph_quat_to_quat(character->handle->GetRotation()));
+void character_body_get_transform(const CharacterRef character, Transform& out_trans) {
+  transform_translate(out_trans, jph_vec3_to_vec3(character->GetCenterOfMassPosition()));
+  transform_rotate(out_trans, jph_quat_to_quat(character->GetRotation()));
 
   transform_apply(out_trans);
 }
 
-GroundState character_body_query_ground_state(const Character* character) {
-  CHARACTER_CHECK(character);
-  return jph_ground_state_top_ground_state(character->handle->GetGroundState());
+GroundState character_body_query_ground_state(const CharacterRef character) {
+  return jph_ground_state_top_ground_state(character->GetGroundState());
 }
 
-const bool character_body_is_supported(const Character* character) {
-  CHARACTER_CHECK(character);
-  return character->handle->IsSupported();
+bool character_body_is_supported(const CharacterRef character) {
+  return character->IsSupported();
 }
 
-const bool character_body_is_slope_too_steep(const Character* character, const Vec3 surface_normal) {
-  CHARACTER_CHECK(character);
-  return character->handle->IsSlopeTooSteep(vec3_to_jph_vec3(surface_normal));
+bool character_body_is_slope_too_steep(const CharacterRef character, const Vec3& surface_normal) {
+  return character->IsSlopeTooSteep(vec3_to_jph_vec3(surface_normal));
 }
 
-const bool character_body_is_valid(const Character* character) {
-  return (character && character->handle);
+Vec3 character_body_get_ground_position(const CharacterRef character) {
+  return jph_vec3_to_vec3(character->GetGroundPosition());
 }
 
-const Vec3 character_body_get_ground_position(const Character* character) {
-  CHARACTER_CHECK(character);
-  return jph_vec3_to_vec3(character->handle->GetGroundPosition());
+Vec3 character_body_get_ground_normal(const CharacterRef character) {
+  return jph_vec3_to_vec3(character->GetGroundNormal());
 }
 
-const Vec3 character_body_get_ground_normal(const Character* character) {
-  CHARACTER_CHECK(character);
-  return jph_vec3_to_vec3(character->handle->GetGroundNormal());
+Vec3 character_body_get_ground_velocity(const CharacterRef character) {
+  return jph_vec3_to_vec3(character->GetGroundVelocity());
 }
 
-const Vec3 character_body_get_ground_velocity(const Character* character) {
-  CHARACTER_CHECK(character);
-  return jph_vec3_to_vec3(character->handle->GetGroundVelocity());
+PhysicsBodyID character_body_get_ground_body(const CharacterRef character) {
+  return character->GetGroundBodyID();
 }
 
-const PhysicsBody* character_body_get_ground_body(const Character* character) {
-  CHARACTER_CHECK(character);
-
-  JPH::uint64 user_data = s_world->body_interface->GetUserData(character->handle->GetGroundBodyID());
-  return reinterpret_cast<const PhysicsBody*>(user_data);
-}
-
-const bool character_body_cast_ray(const Character* character, const RayCastDesc& cast_desc) {
-  CHARACTER_CHECK(character);
-  
-  JPH::TransformedShape trans_shape = character->handle->GetTransformedShape();
+bool character_body_cast_ray(const CharacterRef character, const RayCastDesc& cast_desc) {
+  JPH::TransformedShape trans_shape = character->GetTransformedShape();
  
   JPH::RayCast ray(vec3_to_jph_vec3(cast_desc.origin), vec3_to_jph_vec3(cast_desc.direction * cast_desc.distance));
   JPH::RayCastResult ray_result; 

@@ -2,6 +2,10 @@
 
 #include "freya_math.h"
 
+#include <Jolt/Jolt.h>
+#include <Jolt/Physics/Body/Body.h>
+#include <Jolt/Physics/Character/Character.h>
+
 //////////////////////////////////////////////////////////////////////////
 
 namespace freya { // Start of freya
@@ -105,24 +109,6 @@ enum PhysicsBodyType {
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// ColliderType
-enum ColliderType {
-  /// Based to the `collider_create` function 
-  /// to construct a box collider.
-  COLLIDER_BOX = 0, 
-  
-  /// Based to the `collider_create` function 
-  /// to construct a sphere collider.
-  COLLIDER_SPHERE, 
-  
-  /// Based to the `collider_create` function 
-  /// to construct a capsule collider.
-  COLLIDER_CAPSULE,
-};
-/// ColliderType
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
 /// GroundState
 enum GroundState {
   /// A value indicating a character is 
@@ -146,20 +132,26 @@ enum GroundState {
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// PhysicsBody
-struct PhysicsBody;
-/// PhysicsBody
+/// PhysicsBodyID
+using PhysicsBodyID      = JPH::BodyID;
+/// PhysicsBodyID
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// Collider
-struct Collider;
-/// Collider
+/// ColliderRef
+using ColliderRef        = JPH::Ref<JPH::Shape>;
+/// ColliderRef
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// Character
-struct Character;
+/// ColliderRef
+using ColliderRefConst   = JPH::RefConst<JPH::Shape>;
+/// ColliderRef
+///---------------------------------------------------------------------------------------------------------------------
+
+///---------------------------------------------------------------------------------------------------------------------
+/// CharacterRef
+using CharacterRef       = JPH::Ref<JPH::Character>;
 /// Character
 ///---------------------------------------------------------------------------------------------------------------------
 
@@ -170,12 +162,21 @@ using PhysicsBatchHandle = void*;
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
+/// AABox
+struct AABox {
+  Vec3 min = Vec3(0.0f);
+  Vec3 max = Vec3(0.0f);
+};
+/// AABox
+///---------------------------------------------------------------------------------------------------------------------
+
+///---------------------------------------------------------------------------------------------------------------------
 /// CollisionData
 struct CollisionData {
   /// The physics body that were involved in the collision.
   
-  PhysicsBody* body1;
-  PhysicsBody* body2; 
+  PhysicsBodyID body1;
+  PhysicsBodyID body2; 
 
   /// An offset to which all contacts are relative to.
   Vec3 base_offset      = Vec3(0.0f);
@@ -218,13 +219,13 @@ struct RayCastDesc {
 /// RayCastResult
 struct RayCastResult {
   /// The body that was hit by the ray.
-  PhysicsBody* body  = {};
+  PhysicsBodyID body  = {};
 
   /// The exact point in world space of the hit point.
-  Vec3 point         = Vec3(0.0f);
+  Vec3 point          = Vec3(0.0f);
 
   /// The original direction of the ray that hit the body. 
-  Vec3 ray_direction = Vec3(0.0f);
+  Vec3 ray_direction  = Vec3(0.0f);
 };
 /// RayCastResult
 ///---------------------------------------------------------------------------------------------------------------------
@@ -311,9 +312,9 @@ struct PhysicsBodyDesc {
   
   /// The object layer which this body will live in.
   PhysicsObjectLayer layers;
-
+ 
   /// The pre-created collider to assign to this body.
-  Collider* collider;
+  ColliderRef collider;
 
   /// The starting restitution of the physics body.
   /// Make sure to set this value between a range of `[0, 1]`. 
@@ -336,7 +337,7 @@ struct PhysicsBodyDesc {
 
   /// User-specific data to keep in the physics body 
   /// for later retrieval.
-  u64 user_data  = 0;
+  u64 user_data      = 0;
 
   /// If this flag is set to `true`, the body will 
   /// act as a sensor, which will detect collisions 
@@ -344,7 +345,7 @@ struct PhysicsBodyDesc {
   /// as a trigger.
   ///
   /// @NOTE: By default, this value is set to `false`.
-  bool is_sensor = false;    
+  bool is_sensor    = false;    
 };
 /// PhysicsBodyDesc
 ///---------------------------------------------------------------------------------------------------------------------
@@ -360,6 +361,9 @@ struct CharacterBodyDesc {
   
   /// The object layer which the character will live in.
   PhysicsObjectLayer layer; 
+ 
+  /// The pre-created collider to assign to this body.
+  ColliderRef collider;
 
   /// Determines the maximum angle (in radians) of 
   /// slope which is allowed to be climbed by the character. 
@@ -390,14 +394,11 @@ struct CharacterBodyDesc {
   /// This will be used to detemine slopes, ground surfaces, and so on.
   ///
   /// @NOTE: This value is set to `Vec3(0.0f, 1.0f, 0.0f)` by default.
-  Vec3 up_axis           = Vec3(0.0f, 1.0f, 0.0f);
-  
-  /// The pre-created collider to assign to this character.
-  Collider* collider     = {};
-  
+  Vec3 up_axis        = Vec3(0.0f, 1.0f, 0.0f);
+
   /// User-specific data to keep in the physics body 
   /// for later retrieval.
-  u64 user_data          = 0;
+  u64 user_data       = 0;
 };
 /// CharacterBodyDesc
 ///---------------------------------------------------------------------------------------------------------------------
@@ -418,7 +419,7 @@ FREYA_API void physics_world_shutdown();
 /// The higher the value, the more accurate the physics is, but the more performance will suffer.
 ///
 /// @NOTE: The `collision_steps` parametar is set to `1` by default.
-FREYA_API void physics_world_step(const i32 collision_steps = 1);
+FREYA_API void physics_world_step(i32 collision_steps = 1);
 
 /// Optimize the broadphase of the physics system. This call is only needed if 
 /// a batch of bodies have been added to the world prior to `physics_world_step`.
@@ -428,58 +429,60 @@ FREYA_API void physics_world_step(const i32 collision_steps = 1);
 FREYA_API void physics_world_optimize_broadphase();
 
 /// Create and allocate a physics body using the information provided in the given `desc`, 
-/// returning back a valid `PhysicsBody` to be used later.
-FREYA_API PhysicsBody* physics_world_create_body(const PhysicsBodyDesc& desc);
+/// returning back a valid `PhysicsBodyID` to be used later.
+FREYA_API PhysicsBodyID physics_world_create_body(const PhysicsBodyDesc& desc);
 
 /// Add a previously-created physics body `body` to the physics world. The `is_active` parametar
 /// indicates whether to wake the body upon addition or not.
-FREYA_API void physics_world_add_body(const PhysicsBody* body, const bool is_active = true);
+FREYA_API void physics_world_add_body(const PhysicsBodyID& body, bool is_active = true);
 
 /// Add a previously-created character body `character` to the physics world. The `is_active` parametar
 /// indicates whether to wake the body upon addition or not.
-FREYA_API void physics_world_add_character(const Character* character, const bool is_active = true);
+FREYA_API void physics_world_add_character(const CharacterRef character, bool is_active = true);
 
 /// Combines the `physics_world_create_body` and `physics_world_add_body` functions into one for convenience.
-FREYA_API PhysicsBody* physics_world_create_and_add_body(const PhysicsBodyDesc& desc, const bool is_active = true);
+FREYA_API PhysicsBodyID physics_world_create_and_add_body(const PhysicsBodyDesc& desc, bool is_active = true);
 
-/// Prepare `bodies` array of `count` elements to be created, and return a `PhysicsBatchHandle` to give 
+/// Prepare a `bodies` to be created, and return a `PhysicsBatchHandle` to give 
 /// to either `physics_world_finalize_bodies` or `physics_world_abort_bodies`.
-FREYA_API PhysicsBatchHandle physics_world_prepare_bodies(PhysicsBody** bodies, const sizei count);
+FREYA_API PhysicsBatchHandle physics_world_prepare_bodies(const DynamicArray<PhysicsBodyID>& bodies);
 
-/// Finalize the `batch_handle` prepare process, with the given `bodies` array of `count` elements. 
+/// Finalize the `batch_handle` prepare process, with the given `bodies` array. 
 /// In addition, `is_active` indicates whether to wake the bodies upon addition or not.
 ///
 /// @NOTE: Please make sure that the `bodies` was not modiefied in any way after the `physics_world_prepare_bodies`
 /// function call. It _MUST_ be the same. 
-FREYA_API void physics_world_finalize_bodies(PhysicsBody** bodies, const sizei count, PhysicsBatchHandle batch_handle, const bool is_active = true);
+FREYA_API void physics_world_finalize_bodies(const DynamicArray<PhysicsBodyID>& bodies, 
+                                             PhysicsBatchHandle batch_handle, 
+                                             bool is_active = true);
 
-/// Abort the `batch_handle` prepare process, with the given `bodies` array of `count` elements. 
+/// Abort the `batch_handle` prepare process, with the given `bodies`. 
 /// After this function is called the `batch_handle` will be invalidated.
-FREYA_API void physics_world_abort_bodies(PhysicsBody** bodies, const sizei count, PhysicsBatchHandle batch_handle);
+FREYA_API void physics_world_abort_bodies(const DynamicArray<PhysicsBodyID>& bodies, PhysicsBatchHandle batch_handle);
 
 /// Remove the given `body` from the physics world.
 ///
 /// @NOTE: Make sure to call `physics_world_destroy_body` to remove 
 /// the body from the world completely.
-FREYA_API void physics_world_remove_body(PhysicsBody* body);
+FREYA_API void physics_world_remove_body(PhysicsBodyID& body);
 
 /// Destroy the given `body`, deallocating any memory and disabling it in the world. 
 ///
 /// @NOTE: Make sure to call `physics_world_remove_body` _before_ this function.
-FREYA_API void physics_world_destroy_body(PhysicsBody** body);
+FREYA_API void physics_world_destroy_body(PhysicsBodyID& body);
 
 /// Combines the `physics_world_destroy_body` and `physics_world_remove_body` functions into one for convenience.
-FREYA_API void physics_world_remove_and_destroy_body(PhysicsBody** body);
+FREYA_API void physics_world_remove_and_destroy_body(PhysicsBodyID& body);
 
 /// Remove the given `character` from the physics world.
 ///
 /// @NOTE: Make sure to call `character_body_destroy` beforhand 
 /// to remove the character completely.
-FREYA_API void physics_world_remove_character(Character* character);
+FREYA_API void physics_world_remove_character(CharacterRef character);
 
 /// Cast a ray using the information provided by `cast_desc` into the world, 
 /// firing the `EVENT_PHYSICS_RAYCAST_HIT` event upon any successful intersections.
-FREYA_API const bool physics_world_cast_ray(const RayCastDesc& cast_desc);
+FREYA_API bool physics_world_cast_ray(const RayCastDesc& cast_desc);
 
 /// When safe mode is on, the physics world will access the bodies in a 
 /// multithreaded-fashion, making sure to surround the body access functions 
@@ -490,7 +493,7 @@ FREYA_API const bool physics_world_cast_ray(const RayCastDesc& cast_desc);
 /// @WARNING: You _MUST_ first turn safe mode off when accessing bodies 
 /// from events and then turn it back on when you're done. Otherwise, the 
 /// physics world will assert and crash the program.
-FREYA_API void physics_world_set_safe_mode(const bool safe);
+FREYA_API void physics_world_set_safe_mode(bool safe);
 
 /// Set the gravity of the physics world to the given `gravity`.
 FREYA_API void physics_world_set_gravity(const Vec3& gravity);
@@ -516,7 +519,7 @@ FREYA_API f32 physics_world_get_fixed_timestep();
 FREYA_API void physics_world_toggle_paused();
 
 /// Retrieve the current pause state of the physics world.
-FREYA_API const bool physics_world_is_paused();
+FREYA_API bool physics_world_is_paused();
 
 /// Physics world functions
 ///---------------------------------------------------------------------------------------------------------------------
@@ -526,121 +529,120 @@ FREYA_API const bool physics_world_is_paused();
 
 /// Set the position of the given `body` to `position`.
 /// The `activate` flag indicates whether to wake the body after this operation or not.
-FREYA_API void physics_body_set_position(PhysicsBody* body, const Vec3 position, const bool activate = true);
+FREYA_API void physics_body_set_position(PhysicsBodyID& body, const Vec3& position, bool activate = true);
 
 /// Set the rotation of the given `body` to `rotation`.
 /// The `activate` flag indicates whether to wake the body after this operation or not.
-FREYA_API void physics_body_set_rotation(PhysicsBody* body, const Quat rotation, const bool activate = true);
+FREYA_API void physics_body_set_rotation(PhysicsBodyID& body, const Quat& rotation, bool activate = true);
 
 /// Set the rotation of the given `body` to using the `axis` and `angle`.
 /// The `activate` flag indicates whether to wake the body after this operation or not.
-FREYA_API void physics_body_set_rotation(PhysicsBody* body, const Vec3 axis, const f32 angle, const bool activate = true);
+FREYA_API void physics_body_set_rotation(PhysicsBodyID& body, const Vec3& axis, f32 angle, bool activate = true);
 
 /// Set the transform of the given `body` to `transform`.
 /// The `activate` flag indicates whether to wake the body after this operation or not.
-FREYA_API void physics_body_set_transform(PhysicsBody* body, const Transform& transform, const bool activate = true);
+FREYA_API void physics_body_set_transform(PhysicsBodyID& body, const Transform& transform, bool activate = true);
 
 /// Set the linear velocity of the given `body` to `velocity`.
-FREYA_API void physics_body_set_linear_velocity(PhysicsBody* body, const Vec3 velocity);
+FREYA_API void physics_body_set_linear_velocity(PhysicsBodyID& body, const Vec3& velocity);
 
 /// Set the angular velocity of the given `body` to `velocity`.
-FREYA_API void physics_body_set_angular_velocity(PhysicsBody* body, const Vec3 velocity);
+FREYA_API void physics_body_set_angular_velocity(PhysicsBodyID& body, const Vec3& velocity);
 
 /// Set the active state of the given `body` to `active`.
-FREYA_API void physics_body_set_active(PhysicsBody* body, const bool active);
+FREYA_API void physics_body_set_active(PhysicsBodyID& body, bool active);
 
 /// Set the internal user data of the given `body` to `user_data`.
-FREYA_API void physics_body_set_user_data(PhysicsBody* body, const u64 user_data);
+FREYA_API void physics_body_set_user_data(PhysicsBodyID& body, u64 user_data);
 
 /// Set the object layer of the given `body` to `layer`.
-FREYA_API void physics_body_set_layer(PhysicsBody* body, const PhysicsObjectLayer layer);
+FREYA_API void physics_body_set_layer(PhysicsBodyID& body, PhysicsObjectLayer layer);
 
 /// Set the restitution of the given `body` to `restitution`.
-FREYA_API void physics_body_set_restitution(PhysicsBody* body, const f32 restitution);
+FREYA_API void physics_body_set_restitution(PhysicsBodyID& body, f32 restitution);
 
 /// Set the friction of the given `body` to `friction`.
-FREYA_API void physics_body_set_friction(PhysicsBody* body, const f32 friction);
+FREYA_API void physics_body_set_friction(PhysicsBodyID& body, f32 friction);
 
 /// Set the gravity factor of the given `body` to `gravity_factor`.
-FREYA_API void physics_body_set_gravity_factor(PhysicsBody* body, const f32 factor);
+FREYA_API void physics_body_set_gravity_factor(PhysicsBodyID& body, f32 factor);
 
 /// Set the body type of the given `body` to `type`.
-FREYA_API void physics_body_set_type(PhysicsBody* body, const PhysicsBodyType type);
-
-/// Set the collider of the given `body` to `collider_id`.
 /// The `activate` flag indicates whether to wake the body after this operation or not.
-///
-/// @NOTE: The given `collider_id` _MUST_ be valid, otherwise the function will assert.
-FREYA_API void physics_body_set_collider(PhysicsBody* body, const Collider* collider_id, const bool activate = true);
+FREYA_API void physics_body_set_type(PhysicsBodyID& body, PhysicsBodyType type, bool activate = true);
+
+/// Set the collider of the given `body` to `collider`.
+/// The `activate` flag indicates whether to wake the body after this operation or not.
+FREYA_API void physics_body_set_collider(PhysicsBodyID& body, ColliderRef collider, bool activate = true);
 
 /// Apply linear velocity `velocity` to the given `body`. 
-FREYA_API void physics_body_apply_linear_velocity(PhysicsBody* body, const Vec3 velocity);
+FREYA_API void physics_body_apply_linear_velocity(PhysicsBodyID& body, const Vec3& velocity);
 
 /// Apply force `force` to the given `body`. 
-FREYA_API void physics_body_apply_force(PhysicsBody* body, const Vec3 force);
+FREYA_API void physics_body_apply_force(PhysicsBodyID& body, const Vec3& force);
 
 /// Apply force `force` at `point` to the given `body`. 
-FREYA_API void physics_body_apply_force_at(PhysicsBody* body, const Vec3 force, const Vec3 point);
+FREYA_API void physics_body_apply_force_at(PhysicsBodyID& body, const Vec3& force, const Vec3& point);
 
 /// Apply torque force `torque` to the given `body`. 
-FREYA_API void physics_body_apply_torque(PhysicsBody* body, const Vec3 torque);
+FREYA_API void physics_body_apply_torque(PhysicsBodyID& body, const Vec3& torque);
 
 /// Apply impulse force `impulse` to the given `body`. 
-FREYA_API void physics_body_apply_impulse(PhysicsBody* body, const Vec3 impulse);
+FREYA_API void physics_body_apply_impulse(PhysicsBodyID& body, const Vec3& impulse);
 
 /// Apply impulse force `impulse` at `point` to the given `body`. 
-FREYA_API void physics_body_apply_impulse_at(PhysicsBody* body, const Vec3 impulse, const Vec3 point);
+FREYA_API void physics_body_apply_impulse_at(PhysicsBodyID& body, const Vec3& impulse, const Vec3& point);
 
 /// Apply angluar impulse force `impulse` to the given `body`. 
-FREYA_API void physics_body_apply_angular_impulse(PhysicsBody* body, const Vec3 impulse);
+FREYA_API void physics_body_apply_angular_impulse(PhysicsBodyID& body, const Vec3& impulse);
 
 /// Retrieve the position of the given `body`.
-FREYA_API const Vec3 physics_body_get_position(const PhysicsBody* body);
+FREYA_API Vec3 physics_body_get_position(const PhysicsBodyID& body);
 
 /// Retrieve the center of mass position of the given `body`.
-FREYA_API const Vec3 physics_body_get_com_position(const PhysicsBody* body);
+FREYA_API Vec3 physics_body_get_com_position(const PhysicsBodyID& body);
 
 /// Retrieve the quaternion rotation of the given `body`.
-FREYA_API const Quat physics_body_get_rotation(const PhysicsBody* body);
+FREYA_API Quat physics_body_get_rotation(const PhysicsBodyID& body);
 
 /// Retrieve the linear velocity of the given `body`.
-FREYA_API const Vec3 physics_body_get_linear_velocity(const PhysicsBody* body);
+FREYA_API Vec3 physics_body_get_linear_velocity(const PhysicsBodyID& body);
 
 /// Retrieve the angular velocity of the given `body`.
-FREYA_API const Vec3 physics_body_get_angular_velocity(const PhysicsBody* body);
+FREYA_API Vec3 physics_body_get_angular_velocity(const PhysicsBodyID& body);
 
 /// Retrieve whether the given `body` is currently active or not.
-FREYA_API const bool physics_body_is_active(const PhysicsBody* body);
+FREYA_API bool physics_body_is_active(const PhysicsBodyID& body);
 
 /// Retrieve whether the given `body` is a sensor.
-FREYA_API const bool physics_body_is_sensor(const PhysicsBody* body);
+FREYA_API bool physics_body_is_sensor(const PhysicsBodyID& body);
 
 /// Retrieve whether the given `body` is a valid entry.
-FREYA_API const bool physics_body_is_valid(const PhysicsBody* body);
+FREYA_API bool physics_body_is_valid(const PhysicsBodyID& body);
 
 /// Retrieve internal user data of the given `body`.
-FREYA_API const u64 physics_body_get_user_data(const PhysicsBody* body);
+FREYA_API u64 physics_body_get_user_data(const PhysicsBodyID& body);
 
 /// Retrieve the object layer of the given `body`.
-FREYA_API const PhysicsObjectLayer physics_body_get_layer(const PhysicsBody* body);
+FREYA_API PhysicsObjectLayer physics_body_get_layer(const PhysicsBodyID& body);
 
 /// Retrieve the restitution of the given `body`.
-FREYA_API const f32 physics_body_get_restitution(const PhysicsBody* body);
+FREYA_API f32 physics_body_get_restitution(const PhysicsBodyID& body);
 
 /// Retrieve the friction of the given `body`.
-FREYA_API const f32 physics_body_get_friction(const PhysicsBody* body);
+FREYA_API f32 physics_body_get_friction(const PhysicsBodyID& body);
 
 /// Retrieve the gravity factor of the given `body`.
-FREYA_API const f32 physics_body_get_gravity_factor(const PhysicsBody* body);
+FREYA_API f32 physics_body_get_gravity_factor(const PhysicsBodyID& body);
 
 /// Retrieve the body type of the given `body`.
-FREYA_API const PhysicsBodyType physics_body_get_type(const PhysicsBody* body);
+FREYA_API PhysicsBodyType physics_body_get_type(const PhysicsBodyID& body);
 
 /// Retrieve the transform of the given `body`.
-FREYA_API void physics_body_get_transform(const PhysicsBody* body, Transform& out_trans);
+FREYA_API void physics_body_get_transform(const PhysicsBodyID& body, Transform& out_trans);
 
-/// Retrieve the collider of the given `body`.
-FREYA_API Collider* physics_body_get_collider(const PhysicsBody* body);
+/// Retrieve a `const` reference of the collider of the given `body`.
+FREYA_API ColliderRefConst physics_body_get_collider(const PhysicsBodyID& body);
 
 /// Physics body functions
 ///---------------------------------------------------------------------------------------------------------------------
@@ -649,35 +651,19 @@ FREYA_API Collider* physics_body_get_collider(const PhysicsBody* body);
 /// Collider functions
 
 /// Create a box collider using the given `half_size`, returning 
-/// back a valid `Collider`.
-FREYA_API Collider* collider_create(const Vec3& half_size);
+/// back a valid `ColliderRef`.
+FREYA_API ColliderRef collider_create(const Vec3& half_size);
 
 /// Create a sphere collider using the given `radius`, returning 
-/// back a valid `Collider`.
-FREYA_API Collider* collider_create(f32 radius);
+/// back a valid `ColliderRef`.
+FREYA_API ColliderRef collider_create(f32 radius);
 
 /// Create a capsule collider using given `half_height` and `radius`, returning 
-/// back a valid `Collider`.
-FREYA_API Collider* collider_create(f32 half_height, f32 radius);
+/// back a valid `ColliderRef`.
+FREYA_API ColliderRef collider_create(f32 half_height, f32 radius);
 
-/// Retrieve the type of the given `collider`.
-FREYA_API ColliderType collider_get_type(const Collider* collider);
-
-/// Get extents of the given `collider`. 
-///
-/// @NOTE: Depending on the collider's type, the `Vec3` returned 
-/// will have a different meaning. 
-///
-/// If the given `collider` is of type `COLLIDER_BOX`, the returned 
-/// `Vec3` will just be the X, Y, and Z extents of that box. 
-///
-/// If the given `collider` is of type `COLLIDER_SPHERE`,  
-/// X, Y, and Z of the returned `Vec3` will be the radius of that sphere.
-///
-/// If the given `collider` is of type `COLLIDER_CAPSULE`,  
-/// X axis of the returned `Vec3` will be the radius of that capsule, 
-/// while the Y-axis will be the half radius. The Z is unused.
-FREYA_API Vec3 collider_get_extents(const Collider* collider);
+/// Get the local `AABBox` of the given `collider`.
+FREYA_API AABox collider_get_local_aabb(const ColliderRef collider);
 
 /// Collider functions
 ///---------------------------------------------------------------------------------------------------------------------
@@ -686,103 +672,98 @@ FREYA_API Vec3 collider_get_extents(const Collider* collider);
 /// Character body functions
 
 /// Create a character body using the information provided in the given `desc`, returning 
-/// back a valid `Character`.
+/// back a valid `CharacterRef`.
 ///
 /// A "character" is a convenient physics body to be used for character movements in a game. 
-FREYA_API Character* character_body_create(const CharacterBodyDesc& desc);
-
-/// Destroy the given `character` and delete it from memory. 
-///
-/// @NOTE: Make sure to call `physics_world_remove_character` _before_ this function.
-FREYA_API void character_body_destroy(Character** character);
+FREYA_API CharacterRef character_body_create(const CharacterBodyDesc& desc);
 
 /// This function _must_ be called for the character to simulate fucntionalities 
-/// such as slop travesal and whatnot. This function _must_ be called _after_ 
-/// `physics_world_update`.
-FREYA_API void character_body_update(Character* character);
+/// such as slop travesal and so on with the given `collision_tolerance` used 
+/// to indicate the max distance between the floor and the character to still 
+/// consider the character standing on the floor. 
+///
+/// @NOTE: This function _must_ be called _after_ `physics_world_update`.
+FREYA_API void character_body_update(CharacterRef character, f32 collision_tolerance);
 
 /// Set the position of the given `character` to `position`.
-FREYA_API void character_body_set_position(Character* character, const Vec3 position);
+FREYA_API void character_body_set_position(CharacterRef character, const Vec3& position);
 
 /// Set the rotation of the given `character` to `rotation`.
-FREYA_API void character_body_set_rotation(Character* character, const Quat rotation);
+FREYA_API void character_body_set_rotation(CharacterRef character, const Quat& rotation);
 
 /// Set the rotation of the given `character` to using the `axis` and `angle`.
-FREYA_API void character_body_set_rotation(Character* character, const Vec3 axis, const f32 angle);
+FREYA_API void character_body_set_rotation(CharacterRef character, const Vec3& axis, f32 angle);
 
 /// Set the linear velocity of the given `character` to `velocity`.
-FREYA_API void character_body_set_linear_velocity(Character* character, const Vec3 velocity);
+FREYA_API void character_body_set_linear_velocity(CharacterRef character, const Vec3& velocity);
 
 /// Set the object layer of the given `character` to `layer`.
-FREYA_API void character_body_set_layer(Character* character, const PhysicsObjectLayer layer);
+FREYA_API void character_body_set_layer(CharacterRef character, PhysicsObjectLayer layer);
 
 /// Set the maximum slope angle of the given `character` to `max_slope_angle`.
-FREYA_API void character_body_set_slope_angle(Character* character, const f32 max_slope_angle);
+FREYA_API void character_body_set_slope_angle(CharacterRef character, f32 max_slope_angle);
 
 /// Set the collider of the given `character` to `collider`.
 /// The given `max_penetration_depth` will be used to determine whether if `collider` is currently 
 /// colliding with any other collider before switching.
 ///
 /// @NOTE: The given `collider` _MUST_ be valid, otherwise the function will assert.
-FREYA_API void character_body_set_collider(Character* character, const Collider* collider, const f32 max_penetration_depth);
+FREYA_API void character_body_set_collider(CharacterRef character, ColliderRef collider, f32 max_penetration_depth);
 
 /// Activate the given `character` body.
-FREYA_API void character_body_activate(Character* character);
+FREYA_API void character_body_activate(CharacterRef character);
 
 /// Apply linear velocity `velocity` to the given `character`. 
-FREYA_API void character_body_apply_linear_velocity(Character* character, const Vec3 velocity);
+FREYA_API void character_body_apply_linear_velocity(CharacterRef character, const Vec3& velocity);
 
 /// Apply impulse force `impulse` to the given `character`. 
-FREYA_API void character_body_apply_impulse(Character* character, const Vec3 impulse);
+FREYA_API void character_body_apply_impulse(CharacterRef character, const Vec3& impulse);
 
 /// Retrieve the position of the given `character`.
-FREYA_API const Vec3 character_body_get_position(const Character* character);
+FREYA_API Vec3 character_body_get_position(const CharacterRef character);
 
 /// Retrieve the center of mass position of the given `character`.
-FREYA_API const Vec3 character_body_get_com_position(const Character* character);
+FREYA_API Vec3 character_body_get_com_position(const CharacterRef character);
 
 /// Retrieve the quaternion rotation of the given `character`.
-FREYA_API const Quat character_body_get_rotation(const Character* character);
+FREYA_API Quat character_body_get_rotation(const CharacterRef character);
 
 /// Retrieve the linear velocity of the given `character`.
-FREYA_API const Vec3 character_body_get_linear_velocity(const Character* character);
+FREYA_API Vec3 character_body_get_linear_velocity(const CharacterRef character);
 
 /// Retrieve the object layer of the given `character`.
-FREYA_API const PhysicsObjectLayer character_body_get_layer(const Character* character);
+FREYA_API PhysicsObjectLayer character_body_get_layer(const CharacterRef character);
 
 /// Retrieve the maximum slope angle of the given `character`.
-FREYA_API const f32 character_body_get_slope_angle(const Character* character);
+FREYA_API f32 character_body_get_slope_angle(const CharacterRef character);
 
 /// Retrieve the transform of the given `character`.
-FREYA_API void character_body_get_transform(const Character* character, Transform& out_trans);
+FREYA_API void character_body_get_transform(const CharacterRef character, Transform& out_trans);
 
 /// Retrieve the current ground state of the given `character`.
-FREYA_API GroundState character_body_query_ground_state(const Character* character);
+FREYA_API GroundState character_body_query_ground_state(const CharacterRef character);
 
 /// Check whether the given `character` is currently supported by a surface.
-FREYA_API const bool character_body_is_supported(const Character* character);
+FREYA_API bool character_body_is_supported(const CharacterRef character);
 
 /// Check whether the slope at `surface_normal` is too steep for the given `character`. 
-FREYA_API const bool character_body_is_slope_too_steep(const Character* character, const Vec3 surface_normal);
-
-/// Check whether the given `character` is a valid entry.
-FREYA_API const bool character_body_is_valid(const Character* character);
+FREYA_API bool character_body_is_slope_too_steep(const CharacterRef character, const Vec3 surface_normal);
 
 /// Retrieve the position of the ground body touching `character`.
-FREYA_API const Vec3 character_body_get_ground_position(const Character* character);
+FREYA_API Vec3 character_body_get_ground_position(const CharacterRef character);
 
 /// Retrieve the normal of the ground body touching `character`.
-FREYA_API const Vec3 character_body_get_ground_normal(const Character* character);
+FREYA_API Vec3 character_body_get_ground_normal(const CharacterRef character);
 
 /// Retrieve the velocity of the ground body touching `character`.
-FREYA_API const Vec3 character_body_get_ground_velocity(const Character* character);
+FREYA_API Vec3 character_body_get_ground_velocity(const CharacterRef character);
 
 /// Retrieve the body ID of the ground body touching `character`.
-FREYA_API const PhysicsBody* character_body_get_ground_body(const Character* character);
+FREYA_API PhysicsBodyID character_body_get_ground_body(const CharacterRef character);
 
 /// Cast a ray using the information provided in `cast_ray` and check if it collides with 
 /// the given `character`.
-FREYA_API const bool character_body_cast_ray(const Character* character, const RayCastDesc& cast_desc);
+FREYA_API bool character_body_cast_ray(const CharacterRef character, const RayCastDesc& cast_desc);
 
 /// Character body functions
 ///---------------------------------------------------------------------------------------------------------------------

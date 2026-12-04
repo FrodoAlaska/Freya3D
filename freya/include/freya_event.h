@@ -130,7 +130,7 @@ struct Event {
   /// The physics body that was given to this event 
   /// by either `EVENT_PHYSICS_BODY_ACTIVATED` or 
   /// `EVENT_PHYSICS_BODY_DEACTIVATED`.
-  PhysicsBody* body;
+  PhysicsBodyID body;
 
   /// The collision data given to this event 
   /// by either `EVENT_PHYSICS_CONTACT_ADDED`,
