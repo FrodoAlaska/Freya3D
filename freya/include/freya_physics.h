@@ -351,6 +351,18 @@ struct PhysicsBodyDesc {
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
+/// ColliderCompoundDesc
+struct ColliderCompoundDesc {
+  /// The collider's position relative to the body's center 
+  Vec3 position = Vec3(0.0f);
+
+  /// The collider's rotation relative to the body's rotation 
+  Quat rotation = quat_identity();
+};
+/// ColliderCompoundDesc
+///---------------------------------------------------------------------------------------------------------------------
+
+///---------------------------------------------------------------------------------------------------------------------
 /// CharacterBodyDesc
 struct CharacterBodyDesc {
   /// The starting position of the character.
@@ -661,6 +673,13 @@ FREYA_API ColliderRef collider_create(f32 radius);
 /// Create a capsule collider using given `half_height` and `radius`, returning 
 /// back a valid `ColliderRef`.
 FREYA_API ColliderRef collider_create(f32 half_height, f32 radius);
+
+/// A group of functions that creates a compound collider, or a collider 
+/// that is composed of multiple sub-colliders, and returns the root collider. 
+
+FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, const Vec3& half_size);       // Box
+FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, f32 radius);                  // Sphere
+FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, f32 half_height, f32 radius); // Capsule
 
 /// Get the local `AABBox` of the given `collider`.
 FREYA_API AABox collider_get_local_aabb(const ColliderRef collider);

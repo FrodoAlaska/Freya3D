@@ -21,6 +21,7 @@
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/ScaledShape.h>
+#include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
@@ -779,6 +780,78 @@ ColliderRef collider_create(f32 half_height, f32 radius) {
   }
 
   // Done!
+  return result.Get();
+}
+
+ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, const Vec3& half_size) {
+  // Add all of the given box colliders to the compound collider 
+
+  JPH::StaticCompoundShapeSettings settings; 
+  JPH::BoxShapeSettings box_settings(vec3_to_jph_vec3(half_size));
+  
+  for(auto& coll : colliders) {
+    settings.AddShape(vec3_to_jph_vec3(coll.position), quat_to_jph_quat(coll.rotation), &box_settings);
+  }
+
+  // Create the shape 
+  JPH::Shape::ShapeResult result = settings.Create();
+  
+  // Check for errors
+
+  if(!result.IsValid()) {
+    FREYA_LOG_ERROR("Failed to create a compound box collider - %s", result.GetError().c_str());
+    return nullptr;
+  }
+
+  // Done!  
+  return result.Get();
+}
+
+ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, f32 radius) {
+  // Add all of the given box colliders to the compound collider 
+
+  JPH::StaticCompoundShapeSettings settings; 
+  JPH::SphereShapeSettings sphere_settings(radius);
+  
+  for(auto& coll : colliders) {
+    settings.AddShape(vec3_to_jph_vec3(coll.position), quat_to_jph_quat(coll.rotation), &sphere_settings);
+  }
+
+  // Create the shape 
+  JPH::Shape::ShapeResult result = settings.Create();
+  
+  // Check for errors
+
+  if(!result.IsValid()) {
+    FREYA_LOG_ERROR("Failed to create a compound sphere collider - %s", result.GetError().c_str());
+    return nullptr;
+  }
+
+  // Done!  
+  return result.Get();
+}
+
+ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, f32 half_height, f32 radius) {
+  // Add all of the given box colliders to the compound collider 
+
+  JPH::StaticCompoundShapeSettings settings; 
+  JPH::CapsuleShapeSettings capsule_settings(half_height, radius);
+  
+  for(auto& coll : colliders) {
+    settings.AddShape(vec3_to_jph_vec3(coll.position), quat_to_jph_quat(coll.rotation), &capsule_settings);
+  }
+
+  // Create the shape 
+  JPH::Shape::ShapeResult result = settings.Create();
+  
+  // Check for errors
+
+  if(!result.IsValid()) {
+    FREYA_LOG_ERROR("Failed to create a compound sphere collider - %s", result.GetError().c_str());
+    return nullptr;
+  }
+
+  // Done!  
   return result.Get();
 }
 
