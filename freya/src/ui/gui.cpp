@@ -519,6 +519,21 @@ void gui_edit_timer(const char* name, Timer* timer) {
   ImGui::PopID(); 
 }
 
+void gui_edit_camera_controller(const char* name, CameraControllerComponent* camera) {
+  ImGui::SeparatorText(name); 
+  ImGui::PushID(name); 
+
+  ImGui::DragFloat("Yaw", &camera->yaw, s_gui.small_step, 0.0f);
+  ImGui::DragFloat("Pitch", &camera->pitch, s_gui.small_step, 0.0f);
+
+  ImGui::DragFloat("Speed", &camera->speed, s_gui.big_step, 0.0f);
+  ImGui::DragFloat("Sensitivity", &camera->sensitivity, s_gui.small_step, 0.0f);
+  
+  ImGui::DragFloat3("Offset", &camera->offset[0], s_gui.big_step, 0.0f);
+  
+  ImGui::PopID(); 
+}
+
 void gui_edit_directional_light(const char* name, DirectionalLightComponent* light) {
   ImGui::SeparatorText(name); 
   ImGui::PushID(name); 
@@ -917,6 +932,17 @@ void gui_edit_entity(const char* name, EntityWorld& world, EntityID& entt) {
     if(ImGui::TreeNode("Timer")) {
       Timer& timer = entity_get_component<Timer>(world, entt);
       gui_edit_timer("", &timer);
+
+      ImGui::TreePop();
+    }
+  }
+  
+  // CameraControllerComponent 
+
+  if(entity_has_component<CameraControllerComponent>(world, entt)) {
+    if(ImGui::TreeNode("Camera Controller")) {
+      CameraControllerComponent& camera = entity_get_component<CameraControllerComponent>(world, entt);
+      gui_edit_camera_controller("", &camera);
 
       ImGui::TreePop();
     }

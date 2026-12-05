@@ -137,6 +137,9 @@ FREYA_API void gui_edit_audio_listener(const char* name);
 /// Add a timer section identified by `name` to edit the given `timer`.
 FREYA_API void gui_edit_timer(const char* name, Timer* timer);
 
+/// Add a camera controller section identified by `name` to edit the given `camera`.
+FREYA_API void gui_edit_camera_controller(const char* name, CameraControllerComponent* camera);
+
 /// Add a direcitonal light section identified by `name` to edit the given `light`.
 FREYA_API void gui_edit_directional_light(const char* name, DirectionalLightComponent* light);
 
