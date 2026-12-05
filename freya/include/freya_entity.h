@@ -166,6 +166,8 @@ struct SkyboxComponent {
 struct MeshComponent {
   Mesh mesh;
   Material material;
+
+  bool is_visible = true;
 };
 /// MeshComponent
 /// ----------------------------------------------------------------------
@@ -183,6 +185,7 @@ struct ModelComponent {
 /// BillboardComponent
 struct BillboardComponent {
   Texture texture = {}; 
+  bool is_visible = true;
 };
 /// BillboardComponent
 /// ----------------------------------------------------------------------

@@ -561,6 +561,7 @@ void gui_edit_mesh_component(const char* name, MeshComponent* mesh) {
   ImGui::DragFloat("Emissive intensity", &material.emissive, 0.01f, 0.0f);
 
   ImGui::Checkbox("Shadows enabled", &material.shadows_enabled);
+  ImGui::Checkbox("Visible", &mesh->is_visible);
 
   ImGui::PopID(); 
 }

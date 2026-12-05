@@ -9,7 +9,7 @@
         - [] Particles (CPU, but GPU-based is going to be better) 
         - [] IBL (Image-Based Lighting)
         - [] Frustrum culling (and maybe look into acceleration spatial structures)
-    - [] Physics 
+    - [x] Physics 
         - [x] Replace the stupid `PhysicsBody` pointers with IDs instead 
         - [x] Add the `StaticCompoundShape` and `MutableCompoundShape` to the physics layer 
     - [] UI 

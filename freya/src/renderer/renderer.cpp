@@ -767,6 +767,12 @@ void renderer_prepare() {
 
       RenderQueue& queue = s_renderer.queues[RENDER_QUEUE_OPAQUE];
 
+      // Don't care about this mesh if it does not need to be rendered 
+
+      if(!mesh.is_visible) {
+        continue;
+      }
+
       // Queue the mesh 
       render_queue_mesh(queue, *main_cam, mesh, scene);
     }
@@ -785,6 +791,12 @@ void renderer_prepare() {
       
       RenderQueue& billboard = s_renderer.queues[RENDER_QUEUE_BILLBOARD];
       RenderQueueEntry entry = {};
+
+      // Don't care about this billboard if it does not need to be rendered 
+
+      if(!comp.is_visible) {
+        continue;
+      }
 
       // Setup the bindings 
 
