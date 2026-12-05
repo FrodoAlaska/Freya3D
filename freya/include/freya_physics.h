@@ -351,6 +351,39 @@ struct PhysicsBodyDesc {
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
+/// BoxColliderDesc
+struct BoxColliderDesc {
+  Vec3 half_size = Vec3(0.0f);
+};
+/// BoxColliderDesc
+///---------------------------------------------------------------------------------------------------------------------
+
+///---------------------------------------------------------------------------------------------------------------------
+/// SphereColliderDesc
+struct SphereColliderDesc {
+  f32 radius = 0.0f;
+};
+/// SphereColliderDesc
+///---------------------------------------------------------------------------------------------------------------------
+
+///---------------------------------------------------------------------------------------------------------------------
+/// CapsuleColliderDesc 
+struct CapsuleColliderDesc {
+  f32 half_height = 0.0f;
+  f32 radius      = 0.0f;
+};
+/// CapsuleColliderDesc 
+///---------------------------------------------------------------------------------------------------------------------
+
+///---------------------------------------------------------------------------------------------------------------------
+/// ConvexHullColliderDesc
+struct ConvexHullColliderDesc {
+  DynamicArray<Vec3> points;
+};
+/// ConvexHullColliderDesc
+///---------------------------------------------------------------------------------------------------------------------
+
+///---------------------------------------------------------------------------------------------------------------------
 /// ColliderCompoundDesc
 struct ColliderCompoundDesc {
   /// The collider's position relative to the body's center 
@@ -674,12 +707,24 @@ FREYA_API ColliderRef collider_create(f32 radius);
 /// back a valid `ColliderRef`.
 FREYA_API ColliderRef collider_create(f32 half_height, f32 radius);
 
+/// Create a convex hull collider using given `points`, returning
+/// back a valid `ColliderRef`.
+FREYA_API ColliderRef collider_create(const DynamicArray<Vec3>& points);
+
 /// A group of functions that creates a compound collider, or a collider 
 /// that is composed of multiple sub-colliders, and returns the root collider. 
 
-FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, const Vec3& half_size);       // Box
-FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, f32 radius);                  // Sphere
-FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, f32 half_height, f32 radius); // Capsule
+FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, 
+                                      const DynamicArray<BoxColliderDesc>& box_descs);
+
+FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, 
+                                      const DynamicArray<SphereColliderDesc>& sphere_descs);
+
+FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, 
+                                      const DynamicArray<CapsuleColliderDesc>& capsule_descs);
+
+FREYA_API ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, 
+                                      const DynamicArray<ConvexHullColliderDesc>& convex_descs);
 
 /// Get the local `AABBox` of the given `collider`.
 FREYA_API AABox collider_get_local_aabb(const ColliderRef collider);

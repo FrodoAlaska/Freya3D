@@ -22,6 +22,7 @@
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
 #include <Jolt/Physics/Collision/Shape/ScaledShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
+#include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
@@ -783,14 +784,38 @@ ColliderRef collider_create(f32 half_height, f32 radius) {
   return result.Get();
 }
 
-ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, const Vec3& half_size) {
-  // Add all of the given box colliders to the compound collider 
+ColliderRef collider_create(const DynamicArray<Vec3>& points) {
+  // Convert our points into Jolt vectors
+
+  DynamicArray<JPH::Vec3> jolt_points;
+  jolt_points.resize(points.size());
+
+  for(sizei i = 0; i < points.size(); i++) {
+    jolt_points[i] = vec3_to_jph_vec3(points[i]);
+  }
+
+  // Create the Jolt shape
+
+  JPH::ConvexHullShapeSettings shape_settings((JPH::Vec3*)jolt_points.data(), jolt_points.size());
+  JPH::Shape::ShapeResult result = shape_settings.Create();
+
+  if(!result.IsValid()) {
+    FREYA_LOG_ERROR("Failed to create a convex hull collider - %s", result.GetError().c_str());
+    return nullptr;
+  }
+
+  // Done!
+  return result.Get();
+}
+
+ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, 
+                            const DynamicArray<BoxColliderDesc>& box_descs) {
+  // Add all of the given colliders to the compound collider 
 
   JPH::StaticCompoundShapeSettings settings; 
-  JPH::BoxShapeSettings box_settings(vec3_to_jph_vec3(half_size));
-  
-  for(auto& coll : colliders) {
-    settings.AddShape(vec3_to_jph_vec3(coll.position), quat_to_jph_quat(coll.rotation), &box_settings);
+  for(sizei i = 0; i < colliders.size(); i++) {
+    JPH::BoxShapeSettings shape_settings(vec3_to_jph_vec3(box_descs[i].half_size));
+    settings.AddShape(vec3_to_jph_vec3(colliders[i].position), quat_to_jph_quat(colliders[i].rotation), &shape_settings);
   }
 
   // Create the shape 
@@ -807,14 +832,14 @@ ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders,
   return result.Get();
 }
 
-ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, f32 radius) {
-  // Add all of the given box colliders to the compound collider 
+ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, 
+                            const DynamicArray<SphereColliderDesc>& sphere_descs) {
+  // Add all of the given colliders to the compound collider 
 
   JPH::StaticCompoundShapeSettings settings; 
-  JPH::SphereShapeSettings sphere_settings(radius);
-  
-  for(auto& coll : colliders) {
-    settings.AddShape(vec3_to_jph_vec3(coll.position), quat_to_jph_quat(coll.rotation), &sphere_settings);
+  for(sizei i = 0; i < colliders.size(); i++) {
+    JPH::SphereShapeSettings shape_settings(sphere_descs[i].radius);
+    settings.AddShape(vec3_to_jph_vec3(colliders[i].position), quat_to_jph_quat(colliders[i].rotation), &shape_settings);
   }
 
   // Create the shape 
@@ -831,14 +856,14 @@ ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders,
   return result.Get();
 }
 
-ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, f32 half_height, f32 radius) {
-  // Add all of the given box colliders to the compound collider 
+ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, 
+                            const DynamicArray<CapsuleColliderDesc>& capsule_descs) {
+  // Add all of the given colliders to the compound collider 
 
   JPH::StaticCompoundShapeSettings settings; 
-  JPH::CapsuleShapeSettings capsule_settings(half_height, radius);
-  
-  for(auto& coll : colliders) {
-    settings.AddShape(vec3_to_jph_vec3(coll.position), quat_to_jph_quat(coll.rotation), &capsule_settings);
+  for(sizei i = 0; i < colliders.size(); i++) {
+    JPH::CapsuleShapeSettings shape_settings(capsule_descs[i].half_height, capsule_descs[i].radius);
+    settings.AddShape(vec3_to_jph_vec3(colliders[i].position), quat_to_jph_quat(colliders[i].rotation), &shape_settings);
   }
 
   // Create the shape 
@@ -852,6 +877,41 @@ ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders,
   }
 
   // Done!  
+  return result.Get();
+}
+
+ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders, 
+                            const DynamicArray<ConvexHullColliderDesc>& convex_descs) {
+  // Add all of the given colliders to the compound collider 
+
+  JPH::StaticCompoundShapeSettings settings; 
+  for(sizei i = 0; i < colliders.size(); i++) {
+    // Convert our vectors to Jolt vectors
+
+    DynamicArray<JPH::Vec3> jolt_points;
+    jolt_points.resize(convex_descs[i].points.size());
+
+    for(sizei i = 0; i < convex_descs[i].points.size(); i++) {
+      jolt_points[i] = vec3_to_jph_vec3(convex_descs[i].points[i]);
+    }
+
+    // Add the shape
+    
+    JPH::ConvexHullShapeSettings shape_settings((JPH::Vec3*)jolt_points.data(), jolt_points.size());
+    settings.AddShape(vec3_to_jph_vec3(colliders[i].position), quat_to_jph_quat(colliders[i].rotation), &shape_settings);
+  }
+
+  // Create the Jolt shape
+  JPH::Shape::ShapeResult result = settings.Create();
+  
+  // Check for errors
+
+  if(!result.IsValid()) {
+    FREYA_LOG_ERROR("Failed to create a compound convex hull collider - %s", result.GetError().c_str());
+    return nullptr;
+  }
+
+  // Done!
   return result.Get();
 }
 
