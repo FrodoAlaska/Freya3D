@@ -547,6 +547,54 @@ CharacterComponent& entity_add_character_body(EntityWorld& world,
   return world.emplace<CharacterComponent>(entt, character, enter_func, exit_func, collision_tolerance);
 }
 
+bool entity_on_collision_enter(EntityWorld& world, EntityID& entt, EntityID& other, const Vec3& normal, void* user_data) {
+  OnCollisionFn coll_func = nullptr;
+
+  // Retrieve the function from the correct component
+
+  if(entity_has_component<StaticBodyComponent>(world, entt)) {
+    coll_func = entity_get_component<StaticBodyComponent>(world, entt).enter_func;
+  }
+  else if(entity_has_component<DynamicBodyComponent>(world, entt)) {
+    coll_func = entity_get_component<DynamicBodyComponent>(world, entt).enter_func;
+  }
+
+  // Call the function
+
+  if(!coll_func) {
+    return false;
+  }
+
+  // Done!
+  
+  coll_func(world, entt, other, normal, user_data);
+  return true;
+}
+
+bool entity_on_collision_exit(EntityWorld& world, EntityID& entt, EntityID& other, const Vec3 normal, void* user_data) {
+  OnCollisionFn coll_func = nullptr;
+
+  // Retrieve the function from the correct component
+
+  if(entity_has_component<StaticBodyComponent>(world, entt)) {
+    coll_func = entity_get_component<StaticBodyComponent>(world, entt).exit_func;
+  }
+  else if(entity_has_component<DynamicBodyComponent>(world, entt)) {
+    coll_func = entity_get_component<DynamicBodyComponent>(world, entt).exit_func;
+  }
+
+  // Call the function
+
+  if(!coll_func) {
+    return false;
+  }
+
+  // Done!
+  
+  coll_func(world, entt, other, normal, user_data);
+  return true;
+}
+
 void entity_free_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt) {
   // Gather the important components
 

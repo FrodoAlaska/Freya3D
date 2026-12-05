@@ -399,6 +399,20 @@ FREYA_API CharacterComponent& entity_add_character_body(EntityWorld& world,
                                                         const OnCollisionFn& exit_func  = nullptr, 
                                                         f32 collision_tolerance         = 0.05f);
 
+/// A helper function to call the on enter collision function for the given `entt` if it's available, 
+/// passing in `other` and `normal`, and returning `true` if the function was successfully called, and `false` otherwise
+FREYA_API bool entity_on_collision_enter(EntityWorld& world, EntityID& entt, EntityID& other, const Vec3& normal, void* user_data);
+
+/// A helper function to call the on exit collision function for the given `entt` if it's available, 
+/// passing in `other` and `normal`, and returning `true` if the function was successfully called, and `false` otherwise
+FREYA_API bool entity_on_collision_exit(EntityWorld& world, EntityID& entt, EntityID& other, const Vec3 normal, void* user_data);
+
+/// A helper function that models a free camera controller.
+FREYA_API void entity_free_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt);
+
+/// A helper function that models a FPS camera controller.
+FREYA_API void entity_fps_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt);
+
 /// Retrieve a reference to a generic component `Comp` from `entt` that lives in the given `world`.
 ///
 /// @NOTE: It is often advised to first use `entity_has_component` to first check 
@@ -429,12 +443,6 @@ template<typename Comp>
 FREYA_API bool entity_has_component(const EntityWorld& world, const EntityID& entt) {
   return world.any_of<Comp>(entt);
 }
-
-/// A helper function that models a free camera controller.
-FREYA_API void entity_free_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt);
-
-/// A helper function that models a FPS camera controller.
-FREYA_API void entity_fps_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt);
 
 /// EntityID functions
 /// ----------------------------------------------------------------------
