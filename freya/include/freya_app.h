@@ -70,7 +70,7 @@ using AppShutdownFn = std::function<void()>;
 using AppUpdateFn   = std::function<void(f32 dt)>;
 
 /// A function callback called every frame after rendering, 
-/// allowing the application to sumbit GUI render commands.
+/// allowing the application to submit GUI render commands.
 using AppGUIFn      = std::function<void()>;
 
 /// App callbacks

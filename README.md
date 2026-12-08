@@ -112,7 +112,7 @@ bool app_init(const freya::Args& args, freya::Window* window) {
 
   // Give our entity world to the renderer so that it can process any rendering 
   // commands that gets issued from the application. 
-  freya::renderer_sumbit_world(&s_app.world);
+  freya::renderer_submit_world(&s_app.world);
   
   // Create the application's asset group
   s_app.group_id = freya::asset_group_create("app_assets");

@@ -20,16 +20,12 @@
 
 - [] v2026.5 
     - [] Renderer
-        - [] Particles 
         - [] Animations
         - [] Decals
+        - [] Heightmaps
     - [] Entities/Scene 
         - [] Maybe actually add a scene system?
         - [] Go full in-depth into the scene tree system with a root entity 
-
-## Immediate 
-
-- Empty for now...
 
 ## Issues To Fix 
 
@@ -59,3 +55,8 @@
 
 - Multi-threading
     - ???
+
+## Projects 
+
+- Maybe make a landmass generator and slap it onto a sphere and call it a day? 
+- A walking simulator where your traversing a heightmap with snow particles falling around you and some kind of PS1-style post-process effect

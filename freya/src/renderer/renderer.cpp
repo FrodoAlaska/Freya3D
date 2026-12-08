@@ -599,7 +599,7 @@ void renderer_apply_asset_group(const AssetGroupID& group_id) {
   s_renderer.group_id = group_id;
 }
 
-void renderer_sumbit_world(EntityWorld* world) {
+void renderer_submit_world(EntityWorld* world) {
   s_renderer.world = world;
 }
 

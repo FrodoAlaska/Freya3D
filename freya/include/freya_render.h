@@ -97,12 +97,12 @@ FREYA_API void renderer_shutdown();
 /// will use the default `ASSET_CACHE_ID` group instead.
 FREYA_API void renderer_apply_asset_group(const AssetGroupID& group_id);
 
-/// Sumbit the given `world` to be renderer in this frame. 
+/// Submit the given `world` to be renderer in this frame. 
 ///
 /// @NOTE: This function _MUST_ be called at least once during 
 /// the application's runtime. Otherwise, when the engine calls `renderer_prepare`, 
 /// the application will assert due to an invalid current world.
-FREYA_API void renderer_sumbit_world(EntityWorld* world);
+FREYA_API void renderer_submit_world(EntityWorld* world);
 
 /// Set renderer's clear color to the given `color`.
 FREYA_API void renderer_set_clear_color(const Color& color);
@@ -142,13 +142,13 @@ FREYA_API const RendererDefaults& renderer_get_defaults();
 ///
 
 /// Set up the internal render buffers of the renderer using the 
-/// `EntityWorld` that was sumbitted using `renderer_sumbit_world`.
+/// `EntityWorld` that was submitted using `renderer_submit_world`.
 ///
 /// @NOTE: The application does NOT need to call this function. This is 
 /// only required to be called by the engine.
 FREYA_API void renderer_prepare();
 
-/// Commit and render all of the objects sumbitted to the renderer 
+/// Commit and render all of the objects submitted to the renderer 
 /// and present the last image to the swapchain.
 ///
 /// @NOTE: The application does NOT need to call this function. This is 

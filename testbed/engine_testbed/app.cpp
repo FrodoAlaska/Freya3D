@@ -24,7 +24,7 @@ bool app_init(const freya::Args& args, freya::Window* window) {
   // Renderer init
   
   freya::renderer_set_clear_color(freya::Vec4(0.1f, 0.1f, 0.1f, 1.0f));
-  freya::renderer_sumbit_world(&s_app.world);
+  freya::renderer_submit_world(&s_app.world);
 
   // Window init
   
