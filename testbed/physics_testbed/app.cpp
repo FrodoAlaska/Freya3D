@@ -185,6 +185,8 @@ void app_update(freya::f32 dt) {
   if(freya::input_key_pressed(freya::KEY_F1)) {
     freya::gui_toggle_active();
     freya::input_cursor_show(freya::gui_is_active());
+
+    freya::entity_camera_controller_toggle_active(s_app.world, s_app.camera_entt);
   }
 
   //

@@ -414,6 +414,9 @@ FREYA_API void entity_free_camera_controller_func(EntityWorld& world, EntityID& 
 /// A helper function that models a FPS camera controller.
 FREYA_API void entity_fps_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt);
 
+/// A helper function to toggle the active status of the `CameraControllerComponent` that is attached to the given `entt`.
+FREYA_API void entity_camera_controller_toggle_active(EntityWorld& world, EntityID& entt);
+
 /// Retrieve a reference to a generic component `Comp` from `entt` that lives in the given `world`.
 ///
 /// @NOTE: It is often advised to first use `entity_has_component` to first check 

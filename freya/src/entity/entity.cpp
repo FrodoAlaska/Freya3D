@@ -365,7 +365,20 @@ CameraControllerComponent& entity_add_camera_controller(EntityWorld& world,
                                                         f32 sensitivity, 
                                                         const Vec3& offset,
                                                         const OnCameraControllerMoveFn& move_func) {
-  return world.emplace<CameraControllerComponent>(entt, -90.0f, 0.0f, speed, sensitivity, offset, move_func);
+  CameraControllerComponent controller = {};
+  
+  controller.yaw   = -90.0f;
+  controller.pitch = 0.0f;
+
+  controller.speed       = speed;
+  controller.sensitivity = sensitivity; 
+
+  controller.offset = offset;
+
+  controller.can_update = true;
+  controller.move_func  = move_func;
+
+  return world.emplace<CameraControllerComponent>(entt, controller);
 }
 
 AudioSourceID& entity_add_audio_source(EntityWorld& world, 
@@ -691,6 +704,13 @@ void entity_fps_camera_controller_func(EntityWorld& world, EntityID& entt, f32 d
   else if(input_key_down(KEY_D)) {
     transform_translate(transform, transform._position + vec3_normalize(vec3_cross(front, up)) * speed);
   }
+}
+
+void entity_camera_controller_toggle_active(EntityWorld& world, EntityID& entt) {
+  // Set the active status of the controller
+
+  CameraControllerComponent& controller = world.get<CameraControllerComponent>(entt);
+  controller.can_update                 = !controller.can_update;
 }
 
 /// EntityID functions
