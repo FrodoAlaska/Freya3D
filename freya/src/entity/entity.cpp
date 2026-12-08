@@ -96,7 +96,7 @@ void entity_world_update(EntityWorld& world, const f32 delta_time) {
 
       // Update the controller 
 
-      if(controller.move_func) {
+      if(controller.move_func && controller.can_update) {
         controller.move_func(world, entt, delta_time);
       }
     }

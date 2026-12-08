@@ -126,6 +126,7 @@ struct CameraControllerComponent {
 
   Vec3 offset;
 
+  bool can_update                    = true;
   OnCameraControllerMoveFn move_func = nullptr;
 };
 /// CameraControllerComponent
