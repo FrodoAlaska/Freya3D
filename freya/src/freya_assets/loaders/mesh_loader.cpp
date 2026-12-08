@@ -1,4 +1,5 @@
 #include "asset_loaders.h"
+#include "freya_render.h"
 
 #include "sokol/sokol_shape.h"
 
@@ -25,6 +26,8 @@ static void generate_normals(freya::DynamicArray<freya::Vertex3D>& vertices,
 
 static void generate_tangents(freya::DynamicArray<freya::Vertex3D>& vertices, 
                               const freya::DynamicArray<freya::u16>& indices) {
+  // @NOTE:
+  //
   // Credits to Travis Vroman for this code. 
   // https://github.com/travisvroman/kohi/blob/main/kohi.core/src/math/geometry.c
 
@@ -34,6 +37,7 @@ static void generate_tangents(freya::DynamicArray<freya::Vertex3D>& vertices,
   //    3 - Using the edges and deltas, calculate a "d" value which will be used to calculate the tangents.
   //    4 - Use the "d" value, edges, and the "V" coordinate to calculate the tangents. 
   //    5 (Optional) - Use the "d" value, edges, and "U" coordinate to calculate the bi-tangents. However, we calculate the bi-tangents in the shader.
+  //
 
   for(freya::sizei i = 0; i < indices.size(); i += 3) {
     freya::u32 idx0 = indices[i + 0];
@@ -120,8 +124,8 @@ void gen_plane_mesh(freya::DynamicArray<freya::Vertex3D>& out_vertices,
                     freya::DynamicArray<freya::u16>& out_indices) {
   // Build the shape
 
-  freya::u16 tiles_count    = 12;
-  sshape_sizes_t shape_info = sshape_plane_sizes(tiles_count);
+  const freya::RendererDefaults& defaults = freya::renderer_get_defaults(); 
+  sshape_sizes_t shape_info               = sshape_plane_sizes(defaults.plane_tiles);
 
   freya::DynamicArray<sshape_vertex_t> sk_vertices(shape_info.vertices.num);
   out_vertices.resize(shape_info.vertices.num);
@@ -133,7 +137,10 @@ void gen_plane_mesh(freya::DynamicArray<freya::Vertex3D>& out_vertices,
   buffer.indices.buffer  = sshape_range{out_indices.data(), out_indices.size() * sizeof(freya::u16)};
 
   sshape_plane_t params = {
-    .tiles = tiles_count,
+    .width = defaults.plane_width, 
+    .depth = defaults.plane_depth,
+
+    .tiles = defaults.plane_tiles,
   };
   buffer = sshape_build_plane(&buffer, &params);
 
@@ -172,7 +179,8 @@ void gen_sphere_mesh(freya::DynamicArray<freya::Vertex3D>& out_vertices,
   freya::u16 slices_count = 32;
   freya::u16 stacks_count = 24;
 
-  sshape_sizes_t shape_info = sshape_sphere_sizes(slices_count, stacks_count);
+  const freya::RendererDefaults& defaults = freya::renderer_get_defaults(); 
+  sshape_sizes_t shape_info               = sshape_sphere_sizes(defaults.sphere_slices, defaults.sphere_stacks);
 
   freya::DynamicArray<sshape_vertex_t> sk_vertices(shape_info.vertices.num);
   out_vertices.resize(shape_info.vertices.num);
@@ -184,8 +192,10 @@ void gen_sphere_mesh(freya::DynamicArray<freya::Vertex3D>& out_vertices,
   buffer.indices.buffer  = sshape_range{out_indices.data(), out_indices.size() * sizeof(freya::u16)};
 
   sshape_sphere_t params = {
-    .slices = slices_count, 
-    .stacks = stacks_count,
+    .radius = defaults.sphere_radius,
+
+    .slices = defaults.sphere_slices, 
+    .stacks = defaults.sphere_stacks,
   };
   buffer = sshape_build_sphere(&buffer, &params);
 

@@ -615,6 +615,18 @@ void renderer_set_bloom_intensity(f32 intensity) {
   s_renderer.frame_data.u_bloom_intensity = intensity;
 }
 
+void renderer_set_plane_shape_settings(f32 width, f32 depth, u16 tiles) {
+  s_renderer.defaults.plane_width = width;
+  s_renderer.defaults.plane_depth = depth;
+  s_renderer.defaults.plane_tiles = tiles;
+}
+
+void renderer_set_sphere_shape_settings(f32 radius, u16 slices, u16 stacks) {
+  s_renderer.defaults.sphere_radius = radius;
+  s_renderer.defaults.sphere_slices = slices;
+  s_renderer.defaults.sphere_stacks = stacks;
+}
+
 const Color& renderer_get_clear_color() {
   return s_renderer.color;
 }

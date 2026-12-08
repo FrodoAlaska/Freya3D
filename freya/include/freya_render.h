@@ -56,16 +56,34 @@ struct Animator {
 ///---------------------------------------------------------------------------------------------------------------------
 /// RendererDefaults
 struct RendererDefaults {
+  /// Textures
+
   Texture albedo_map;
   Texture roughness_map;
   Texture metallic_map;
   Texture normal_map;
   Texture emissive_map;
+  
+  sg_sampler sampler;
+
+  /// Meshes/Materials
 
   Material material;
   Mesh billboard_mesh;
 
-  sg_sampler sampler;
+  /// Plane settings 
+
+  f32 plane_width = 1.0f; 
+  f32 plane_depth = 1.0f; 
+
+  u16 plane_tiles = 12; 
+
+  /// Sphere settings 
+
+  f32 sphere_radius = 0.5f; 
+  
+  u16 sphere_slices = 32; 
+  u16 sphere_stacks = 24;
 };
 /// RendererDefaults
 ///---------------------------------------------------------------------------------------------------------------------
@@ -112,6 +130,12 @@ FREYA_API void renderer_set_gamma(f32 gamma);
 
 /// Set renderer's bloom intensity to the given `intensity`.
 FREYA_API void renderer_set_bloom_intensity(f32 intensity);
+
+/// Set the default settings of any subsequent planes that are generated.
+FREYA_API void renderer_set_plane_shape_settings(f32 width, f32 depth, u16 tiles);
+
+/// Set the default settings of any subsequent spheres that are generated.
+FREYA_API void renderer_set_sphere_shape_settings(f32 radius, u16 slices, u16 stacks);
 
 /// Retrieve the renderer's current clear color.
 FREYA_API const Color& renderer_get_clear_color();
