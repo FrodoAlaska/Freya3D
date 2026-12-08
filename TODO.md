@@ -15,7 +15,8 @@
     - [] UI 
         - [] Think about how to implement a 2D UI system...
         - [] Maybe have a completely seperate renderer to handle the 2D stuff 
-    - [] Entities/Scene 
+    - [] Entities/Level 
+        - [x] Start working on a level system
         - [] Add instancing 
 
 - [] v2026.5 
@@ -23,9 +24,6 @@
         - [] Animations
         - [] Decals
         - [] Heightmaps
-    - [] Entities/Scene 
-        - [] Maybe actually add a scene system?
-        - [] Go full in-depth into the scene tree system with a root entity 
 
 ## Issues To Fix 
 

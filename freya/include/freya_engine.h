@@ -1,7 +1,6 @@
 #pragma once
 
-#include "freya_window.h"
-#include "freya_containers.h"
+#include "freya_level.h"
 
 #if FREYA_PLATFORM_WINDOWS == 1 
   ///
@@ -50,64 +49,52 @@ namespace freya { // Start of freya
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// Args 
-using Args = DynamicArray<String>;  
-/// Args 
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
-/// App callbacks
-
-/// A function callback called once upon the application's initialization, returning 
-/// `true` on success, and `false` otherwise.
-using AppInitFn     = std::function<bool(const Args& args, Window* window)>;
-
-/// A function callback called once before the end of the application.
-using AppShutdownFn = std::function<void()>;
-
-/// A function callback called every frame before rendering, passing 
-/// in the delta time `dt` of the application.
-using AppUpdateFn   = std::function<void(f32 dt)>;
-
-/// A function callback called every frame after rendering, 
-/// allowing the application to submit GUI render commands.
-using AppGUIFn      = std::function<void()>;
-
-/// App callbacks
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
-/// App description
-struct AppDesc {
-  AppInitFn init_fn         = nullptr;
-  AppShutdownFn shutdown_fn = nullptr;
-  AppUpdateFn update_fn     = nullptr;
-  AppGUIFn gui_fn           = nullptr;
-  
+/// EngineDesc
+struct EngineDesc {
+  /// The main window's title
   String window_title;
-  i32 window_width, window_height;
 
+  /// The main window's size
+  IVec2 window_size;
+
+  /// The window flags that can be combined from `WindowFlags`
+  ///
+  /// @NOTE: By default, this is `0`.
   i32 window_flags  = 0;
+
+  /// The number of samples in the window
+  ///
+  /// @NOTE: By default, this is `1`.
   i32 samples_count = 1;
 
+  /// Whether to enable or disable VSYNC (vertical synchronization)
+  ///
+  /// @NOTE: By default, this is `false`.
   bool has_vsync = false;
-
-  char** args_values = nullptr; 
-  i32 args_count     = 0;
 };
-/// App description 
+/// EngineDesc 
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
 /// Engine functions
 
-/// Initiate the run loop of the engine, using the information in the given `desc` 
-/// to initialize the application and all the engine's sub-systems.
+/// Initialize the main engine and its sub-systems using the information given in `desc`.
+FREYA_API void engine_init(const EngineDesc& desc);
+
+/// Initiate the main run loop of the engine.
 ///
-/// This function will also run an infinite loop until the user requests to exit. 
-/// The value returned from the function will determine the application's success or 
-/// failure at running.
-FREYA_API i32 engine_run(const AppDesc& desc);
+/// @NOTE: This function will also run an infinite loop until the user requests to exit. 
+/// The value returned from the function will determine the application's success or failure at running.
+FREYA_API i32 engine_run();
+
+/// Push a new level with the information given in `desc`.
+FREYA_API void engine_push_level(const LevelDesc& desc);
+
+/// Set the current level to the level with the given `name`.
+FREYA_API void engine_set_current_level(const String& name);
+
+/// Retrieve the currently active level.
+FREYA_API Level* engine_get_current_level();
 
 /// Engine functions
 ///---------------------------------------------------------------------------------------------------------------------

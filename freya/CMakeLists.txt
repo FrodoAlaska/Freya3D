@@ -76,7 +76,7 @@ set(FREYA_SOURCES
 
 set(FREYA_HEADERS
   ${FREYA_INCLUDE_DIR}/freya.h
-  ${FREYA_INCLUDE_DIR}/freya_app.h
+  ${FREYA_INCLUDE_DIR}/freya_engine.h
   ${FREYA_INCLUDE_DIR}/freya_assets.h
   ${FREYA_INCLUDE_DIR}/freya_audio.h
   ${FREYA_INCLUDE_DIR}/freya_base.h

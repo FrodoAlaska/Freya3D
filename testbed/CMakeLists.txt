@@ -17,15 +17,14 @@ set(TESTBED_INCLUDES
 )
 
 set(CURRENT_TESTBED 
-  # "engine_testbed"
-  "physics_testbed"
+  "engine_testbed"
+  # "physics_testbed"
 )
 ############################################################
 
 ### Project Sources ###
 ############################################################
 set(TESTBED_SOURCES 
-  ${TESTBED_SRC_DIR}/${CURRENT_TESTBED}/app.cpp
   ${TESTBED_SRC_DIR}/${CURRENT_TESTBED}/main.cpp
 )
 ############################################################

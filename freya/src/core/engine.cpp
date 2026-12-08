@@ -1,9 +1,5 @@
 #include "freya.h"
 
-#if FREYA_PLATFORM_WEB == 1
-  #include <emscripten/html5.h>
-#endif
-
 //////////////////////////////////////////////////////////////////////////
 
 namespace freya { // Start of freya
@@ -11,10 +7,20 @@ namespace freya { // Start of freya
 /// ----------------------------------------------------------------------
 /// Engine
 struct Engine {
-  AppDesc app_desc;
+  /// Engine state
+
+  EngineDesc engine_desc;
   Window* window;
 
-  bool is_running;
+  i32 exit_code = 0;
+
+  /// Levels state 
+
+  DynamicArray<Level*> levels;
+  HashMap<String, i32> level_remaps;
+  
+  i32 current_level = -1;
+  i32 next_level    = -1;
 };
 
 static Engine s_engine;
@@ -32,10 +38,8 @@ static Engine s_engine;
 /// ----------------------------------------------------------------------
 /// Callbacks
 
-static bool on_app_quit(const Event& event, const void* dispatcher, const void* listener) {
-  s_engine.is_running = false;
+static bool on_engine_quit(const Event& event, const void* dispatcher, const void* listener) {
   window_set_should_close(s_engine.window, true);
-
   return false;
 }
 
@@ -45,68 +49,43 @@ static bool on_app_quit(const Event& event, const void* dispatcher, const void* 
 /// ----------------------------------------------------------------------
 /// Private functions
 
-static void start_shutdown() {
-  CHECK_VALID_CALLBACK(s_engine.app_desc.shutdown_fn);
+static void check_level_change() {
+  // Everything is up to speed... no need to change anything
 
-  physics_world_shutdown();
-  audio_device_shutdown();
-  asset_manager_shutdown();
-  
-  renderer_shutdown();
-
-  window_close(s_engine.window);
-  event_shutdown();
-}
-
-static void update_and_render() {
-  // Poll for input events
-  window_poll_events(s_engine.window);
-
-  // Update
-  
-  physics_world_step();
-  CHECK_VALID_CALLBACK(s_engine.app_desc.update_fn, clock_get_delta_time());
-
-  // Render 
-
-  renderer_prepare();
-  renderer_commit();
-
-  // Render GUI
-  CHECK_VALID_CALLBACK(s_engine.app_desc.gui_fn);
-
-  // Update the internal systems
-
-  input_update();
-  clock_update();
-}
-
-static bool web_update_and_render(f64 dt, void* user_data) {
-  // Start the shutdown process if we stop running
-
-  if(!s_engine.is_running) {
-    start_shutdown();
-    return false;
+  if(s_engine.current_level == s_engine.next_level) {
+    return; 
   }
+
+  // Unload the current level (if there is one)
+
+  if(s_engine.current_level != -1) {
+    Level* current = s_engine.levels[s_engine.current_level];
+    if(current->unload_func && !current->has_loaded) {
+      current->unload_func(current);
+      current->has_loaded = false;
+    }
+  }
+
+  // Load the next level
+
+  Level* next = s_engine.levels[s_engine.next_level];
+  bool result = next->load_func(next);
+
+  if(!result) {
+    FREYA_LOG_ERROR("Failed to load level \'%s\'", next->name.c_str());
+    return;
+  }
+
+  next->has_loaded = true;
+
+  // Bring everything up to speed
   
-  // Main loop
-  update_and_render();
+  FREYA_LOG_TRACE("Successfully loaded level \'%s\'", next->name.c_str());
 
-  // Done!
-  return s_engine.is_running;
-}
+  s_engine.current_level = s_engine.next_level;
 
-static bool desktop_update_and_render() {
-  // Main loop
-  update_and_render();
-
-  // Present
-  window_swap_buffers(s_engine.window, s_engine.app_desc.has_vsync);
-
-  // Done!
-  
-  s_engine.is_running = window_is_open(s_engine.window);
-  return s_engine.is_running;
+  // Change the engine's state to the current level 
+  renderer_submit_world(&next->world);
 }
 
 /// Private functions
@@ -115,15 +94,13 @@ static bool desktop_update_and_render() {
 /// ----------------------------------------------------------------------
 /// Engine functions
 
-i32 engine_run(const AppDesc& desc) {
+void engine_init(const EngineDesc& desc) {
   //
   // Init 
   //
 
   // Engine init
-  
-  s_engine.app_desc   = desc; 
-  s_engine.is_running = true;
+  s_engine.engine_desc = desc; 
 
   // Events init
   event_init();
@@ -135,7 +112,7 @@ i32 engine_run(const AppDesc& desc) {
  
   WindowDesc window_desc = {
     .title         = desc.window_title, 
-    .size          = IVec2(desc.window_width, desc.window_height),
+    .size          = desc.window_size,
     .flags         = desc.window_flags, 
     .samples_count = desc.samples_count,
   };
@@ -183,44 +160,140 @@ i32 engine_run(const AppDesc& desc) {
 
   physics_world_init(world_desc);
 
-  // Check for any command line arguments
+  // GUI init 
+  gui_init(s_engine.window);
   
-  Args cli_args; 
-  for(u32 i = 0; i < desc.args_count; i++) {
-    cli_args.push_back(desc.args_values[i]);
-  }
-
-  // App init 
-  
-  FREYA_DEBUG_ASSERT(s_engine.app_desc.init_fn, "Cannot start the engine with an invalid application initialization callback");
-  
-  bool app_result = s_engine.app_desc.init_fn(cli_args, s_engine.window);
-  if(!app_result) {
-    FREYA_LOG_ERROR("Application \'%s\' failed to run", desc.window_title.c_str());
-    return -1;
-  }
- 
   // Listen to events
-  event_register(EVENT_APP_QUIT, on_app_quit);
+  event_register(EVENT_APP_QUIT, on_engine_quit);
 
   // Some useful info
-  FREYA_LOG_INFO("Successfully initialized the application \'%s\'", desc.window_title.c_str());
+  FREYA_LOG_INFO("Successfully initialized the engine");
+}
+
+i32 engine_run() {
+  FREYA_ASSERT(s_engine.current_level >= 0 || s_engine.next_level >= 0, "Invalid level index");
+  
+  // 
+  // Main loop 
+  //
+
+  check_level_change();
+  while(window_is_open(s_engine.window)) {
+    Level* current_level = s_engine.levels[s_engine.current_level];
+    f32 delta_time       = clock_get_delta_time();
+
+    FREYA_ASSERT(current_level, "No current level is set!");
+
+    // Poll for input events
+    window_poll_events(s_engine.window);
+
+    // Physics step
+    physics_world_step();
+
+    // Level update
+   
+    check_level_change();
+    if(current_level->update_func) {
+      current_level->update_func(current_level, delta_time);
+    } 
+
+    // Entity world update
+
+    if(!current_level->is_paused) {
+      physics_world_set_fixed_timestep(current_level->speed);
+      entity_world_update(current_level->world, delta_time * current_level->speed);
+    }
+
+    // Render 
+
+    renderer_prepare();
+    renderer_commit();
+
+    // Render GUI
+     
+    if(gui_is_active() && current_level->gui_func) {
+      gui_begin();
+      current_level->gui_func(current_level);
+      gui_end();
+    }
+
+    // Update the internal systems
+
+    input_update();
+    clock_update();
+
+    // Present
+    window_swap_buffers(s_engine.window, s_engine.engine_desc.has_vsync);
+  }
 
   //
-  // Loop
+  // Shutdown process 
   //
 
-#if FREYA_PLATFORM_WEB == 1
-  emscripten_request_animation_frame_loop(web_update_and_render, nullptr);
-#else
-  while(desktop_update_and_render());
-  start_shutdown(); // Called after the loop terminates
-#endif
+  // Unload all of the levels
+  
+  for(auto& level : s_engine.levels) {
+    if(level->unload_func) {
+      level->unload_func(level);
+    }
+
+    delete level;
+  }
+
+  s_engine.levels.clear();
+  s_engine.level_remaps.clear();
+
+  // Shutdown the sub-systems
+
+  gui_shutdown();
+  physics_world_shutdown();
+  audio_device_shutdown();
+  asset_manager_shutdown();
+  
+  renderer_shutdown();
+
+  window_close(s_engine.window);
+  event_shutdown();
+
+  // Done! 
+  return s_engine.exit_code;
+}
+
+void engine_push_level(const LevelDesc& desc) {
+  FREYA_DEBUG_ASSERT(desc.load_func, "A level must have a load function");
+
+  // Level init
+
+  Level* level = new Level{};
+
+  level->name   = desc.name;
+  level->window = s_engine.window;
+
+  level->load_func   = desc.load_func; 
+  level->unload_func = desc.unload_func; 
+  
+  level->update_func = desc.update_func;
+  level->gui_func    = desc.gui_func;
 
   // Done!
   
-  FREYA_LOG_INFO("Appication \'%s\' was successfully shutdown", s_engine.app_desc.window_title.c_str());
-  return 0;
+  s_engine.levels.push_back(level);
+  s_engine.level_remaps[level->name] = (i32)(s_engine.levels.size() - 1);
+}
+
+void engine_set_current_level(const String& name) {
+  // Check if the level exists in the first place 
+
+  if(s_engine.level_remaps.find(name) == s_engine.level_remaps.end()) {
+    FREYA_LOG_ERROR("Could not find level with name \'%s\'. Ignoring transition...", name.c_str());
+  }
+ 
+  // Prepare to transition the next frame
+  s_engine.next_level = s_engine.level_remaps[name];
+}
+
+Level* engine_get_current_level() {
+  return s_engine.levels[s_engine.current_level];
 }
 
 /// Engine functions
