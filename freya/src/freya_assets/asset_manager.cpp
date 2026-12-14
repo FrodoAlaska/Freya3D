@@ -923,7 +923,11 @@ AssetID asset_group_push_mesh(const AssetGroupID& group_id,
   // Buffers init
 
   AssetID vertex_id = asset_group_push_buffer(group_id, vertex_desc);
-  AssetID index_id  = asset_group_push_buffer(group_id, index_desc);
+  AssetID index_id  = {};
+
+  if(index_desc.usage.index_buffer) {
+    index_id = asset_group_push_buffer(group_id, index_desc);
+  }
   
   // Create the mesh
 
@@ -931,7 +935,7 @@ AssetID asset_group_push_mesh(const AssetGroupID& group_id,
     .name = name,
 
     .vertex_buffer = asset_group_get_buffer(vertex_id),
-    .index_buffer  = asset_group_get_buffer(index_id),
+    .index_buffer  = (index_id != ASSET_ID_INVALID) ? asset_group_get_buffer(index_id) : sg_buffer{},
 
     .elements_count = (u32)elements_count,
     .bounds         = bounds
@@ -963,16 +967,21 @@ AssetID asset_group_push_mesh(const AssetGroupID& group_id,
   // Index buffer init
   
   sg_buffer_desc idx_desc = {};
+  u32 elements_count      = (u32)vertices.size();
 
-  idx_desc.usage.index_buffer = true;
-  idx_desc.data               = sg_range{indices.data(), indices.size() * sizeof(u16)};
+  if(!indices.empty()) {
+    idx_desc.usage.index_buffer = true;
+    idx_desc.data               = sg_range{indices.data(), indices.size() * sizeof(u16)};
+
+    elements_count = (u32)indices.size();
+  }
 
   // Calculate the bounding box 
   BoundingBox bounds = bounding_box_calculate(vertices);
 
   // Create the mesh
 
-  AssetID id = asset_group_push_mesh(group_id, vert_desc, idx_desc, indices.size(), bounds, name);
+  AssetID id = asset_group_push_mesh(group_id, vert_desc, idx_desc, elements_count, bounds, name);
   FREYA_LOG_DEBUG("     Vertices   = %zu", vertices.size());
   FREYA_LOG_DEBUG("     Indices    = %zu", indices.size());
   FREYA_LOG_DEBUG("     Min bounds = %s", vec3_to_string(bounds.min).c_str());

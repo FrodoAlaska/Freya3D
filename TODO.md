@@ -35,7 +35,10 @@
     - They are shit. Fix 'em 
 
 - Renderer
-    - We should think about the vertex situation. Should we have one unifying vertex type or multiple???
+    - Maybe we can have different mesh types for different reasons? 
+        - Like a `AnimatedMesh` for animations and `StaticMesh` for regular mesh stuff?
+    - Meshes, perhaps, should have faces, and those faces should probably have the vertices and indices
+        - Each face, then, can have its own material which will work great with things like trenchbroom, and what not.
 
 - Billboard sprites
     - The rotations of the billboard on the X-axis are flipped for some reason, and I cannot fix them
@@ -56,5 +59,4 @@
 
 ## Projects 
 
-- Maybe make a landmass generator and slap it onto a sphere and call it a day? 
 - A walking simulator where your traversing a heightmap with snow particles falling around you and some kind of PS1-style post-process effect
