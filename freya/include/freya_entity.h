@@ -137,6 +137,8 @@ struct CameraControllerComponent {
 struct DirectionalLightComponent {
   Vec3 direction = Vec3(1.0f);
   Vec3 color     = Vec3(1.0f);
+
+  bool is_active = true;
 };
 /// DirectionalLightComponent
 /// ----------------------------------------------------------------------
@@ -322,11 +324,12 @@ FREYA_API TimerComponent& entity_add_timer(EntityWorld& world,
 /// `desc`, mirroring the `animator_create` function.
 FREYA_API Animator& entity_add_animator(EntityWorld& world, EntityID& entt, const AnimatorDesc& desc);
 
-/// A helper function to add a directional light component to `entt`, using the given `direction` and `color`. 
+/// A helper function to add a directional light component to `entt`, using the given `direction`, `color`, `active`. 
 FREYA_API DirectionalLightComponent& entity_add_directional_light(EntityWorld& world, 
                                                                   EntityID& entt, 
                                                                   const Vec3& direction, 
-                                                                  const Vec3& color = Vec3(1.0f));
+                                                                  const Vec3& color = Vec3(1.0f), 
+                                                                  bool active       = true);
 
 /// A helper function to add a point light component to `entt`, using the given, `color, 
 /// `radius`, and `fall_off`. 

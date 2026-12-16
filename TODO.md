@@ -62,6 +62,7 @@
 - Renderer 
     - [PRIORITY: HIGH] - Ambient occlusion textures
     - [PRIORITY: HIGH] - Animated skyboxes
+    - [PRIORITY: HIGH] - Fog
 
     - [PRIORITY: MEDIUM] - Global illumination
     

@@ -540,6 +540,7 @@ void gui_edit_directional_light(const char* name, DirectionalLightComponent* lig
   
   ImGui::DragFloat3("Direction", &light->direction[0], s_gui.big_step, -1.0f, 1.0f);
   ImGui::ColorEdit3("Color", &light->color[0]);
+  ImGui::Checkbox("Active", &light->is_active);
 
   ImGui::PopID(); 
 }

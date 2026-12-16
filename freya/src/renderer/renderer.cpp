@@ -729,18 +729,25 @@ void renderer_prepare() {
 
   // Update the directional light
 
-  DirectionalLightComponent* dir_light = nullptr; 
+  freya::EntityID dir_light_entt = ENTITY_NULL;
   {
     auto view = world->view<DirectionalLightComponent>();
     for(auto& entt : view) {
-      dir_light = &view.get<DirectionalLightComponent>(entt);
+      DirectionalLightComponent& dir_light = view.get<DirectionalLightComponent>(entt);
+      if(!dir_light.is_active) {
+        continue;
+      }
+
+      dir_light_entt = entt;
       break;
     }
   }
 
-  if(dir_light) {
-    s_renderer.dir_light.direction = dir_light->direction;
-    s_renderer.dir_light.color     = dir_light->color;
+  if(dir_light_entt != ENTITY_NULL) {
+    DirectionalLightComponent& dir_light = world->get<DirectionalLightComponent>(dir_light_entt);
+
+    s_renderer.dir_light.direction = dir_light.direction;
+    s_renderer.dir_light.color     = dir_light.color;
   }
 
   // Update the point lights 
@@ -860,7 +867,13 @@ void renderer_prepare() {
   } 
 
   // Prepare any passes
-  shadow_pass_prepare(s_renderer.passes[RENDER_PASS_SHADOW], *main_cam, *dir_light, s_renderer.frame_data.u_light_space);
+  
+  DirectionalLightComponent dir_light = {};
+  if(dir_light_entt != ENTITY_NULL) {
+    dir_light = world->get<DirectionalLightComponent>(dir_light_entt);
+  }
+
+  shadow_pass_prepare(s_renderer.passes[RENDER_PASS_SHADOW], *main_cam, dir_light, s_renderer.frame_data.u_light_space);
 }
 
 void renderer_commit() {

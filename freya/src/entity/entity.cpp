@@ -420,8 +420,9 @@ Animator& entity_add_animator(EntityWorld& world, EntityID& entt, const Animator
 DirectionalLightComponent& entity_add_directional_light(EntityWorld& world, 
                                                         EntityID& entt, 
                                                         const Vec3& direction, 
-                                                        const Vec3& color) {
-  return world.emplace<DirectionalLightComponent>(entt, direction, color); 
+                                                        const Vec3& color, 
+                                                        bool active) {
+  return world.emplace<DirectionalLightComponent>(entt, direction, color, active); 
 }
 
 PointLightComponent& entity_add_point_light(EntityWorld& world, 
