@@ -899,8 +899,8 @@ ColliderRef collider_create(const DynamicArray<ColliderCompoundDesc>& colliders,
     // Convert our vectors to Jolt vectors
 
     shape_settings->mPoints.resize(convex_descs[i].points.size());
-    for(sizei i = 0; i < convex_descs[i].points.size(); i++) {
-      shape_settings->mPoints[i] = vec3_to_jph_vec3(convex_descs[i].points[i]);
+    for(sizei j = 0; j < convex_descs[i].points.size(); j++) {
+      shape_settings->mPoints[j] = vec3_to_jph_vec3(convex_descs[i].points[j]);
     }
 
     // Add the shape
