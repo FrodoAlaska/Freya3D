@@ -25,6 +25,19 @@
         - [] Decals
         - [] Heightmaps
 
+## Ideas 
+
+- Transform the engine into an FPS engine 
+    - Think about GoldSRC or the Quake engines 
+    - They both provide a way to build an FPS in their own way 
+    - If you have to, make mods and maps for both Half-Life and Quake to learn how to make a good FPS engine 
+    - We could add things like item pick-ups, doors, enemy AI, triggers, and so on 
+    - Just think about it. An modern FPS-only engine 
+    - That's different... very different
+    - When doing this, we have to ask ourselves: *do we really need all of the modern game engine features?*
+    - IBLs? GI? SSAO? Do we really need any of these if we're going for a classic aesthetic?
+    - Or perhaps we should defer these features for later...
+
 ## Issues To Fix 
 
 - Transforms 
@@ -57,6 +70,14 @@
 
 - Multi-threading
     - ???
+
+- Gameplay components 
+    - AI components 
+    - Doors and triggers 
+    - Items and pick-ups 
+    - Breakable items 
+    - Dynamic and static props 
+    - Vehichles? 
 
 ## Projects 
 
