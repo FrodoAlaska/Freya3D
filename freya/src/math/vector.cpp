@@ -23,6 +23,25 @@ const Vec2 vec2_smoothstep(const Vec2& edge0, const Vec2& edge1, const Vec2& x) 
   return glm::smoothstep(edge0, edge1, x);
 }
 
+const Vec2 vec2_move_towards(const Vec2& point, const Vec2& target, f32 max_distance) {
+  Vec2 diff = (target - point);
+  f32 value = (diff.x * diff.x) + (diff.y * diff.y);
+
+  // Early out
+
+  f32 max_dist_sq = (max_distance * max_distance);
+  if((value == 0) || (max_distance >= 0) && (value <= max_dist_sq)) {
+    return target;
+  }
+
+  // Done!
+
+  f32 dist       = glm::sqrt(value);
+  f32 final_dist = (dist * max_distance); 
+
+  return Vec2(point.x + (diff.x / final_dist), point.y + (diff.y / final_dist));
+}
+
 const Vec2 vec2_min(const Vec2& v1, const Vec2& v2) {
   return glm::min(v1, v2);
 }

@@ -313,6 +313,9 @@ FREYA_API const Vec2 vec2_lerp(const Vec2& start, const Vec2& end, const f32 amo
 /// Perform a hermite interpolation between `edge0` and `edge1` by `x`.
 FREYA_API const Vec2 vec2_smoothstep(const Vec2& edge0, const Vec2& edge1, const Vec2& x);
 
+/// Returns a vector that moves towards `target` from `point`, limited by `max_distance`.
+FREYA_API const Vec2 vec2_move_towards(const Vec2& point, const Vec2& target, f32 max_distance);
+
 /// Returns the lesser vector between `v1` and `v2`
 FREYA_API const Vec2 vec2_min(const Vec2& v1, const Vec2& v2);
 
