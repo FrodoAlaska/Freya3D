@@ -719,6 +719,10 @@ FREYA_API ColliderRef collider_create(f32 half_height, f32 radius);
 /// back a valid `ColliderRef`.
 FREYA_API ColliderRef collider_create(const DynamicArray<Vec3>& points);
 
+/// Create a mesh collider using given `triangles`, returning
+/// back a valid `ColliderRef`.
+FREYA_API ColliderRef collider_create(const DynamicArray<Triangle>& triangles);
+
 /// A group of functions that creates a compound collider, or a collider 
 /// that is composed of multiple sub-colliders, and returns the root collider. 
 

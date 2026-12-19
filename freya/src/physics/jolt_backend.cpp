@@ -23,6 +23,7 @@
 #include <Jolt/Physics/Collision/Shape/ScaledShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
+#include <Jolt/Physics/Collision/Shape/MeshShape.h>
 
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
 #include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayerInterfaceTable.h>
@@ -804,6 +805,35 @@ ColliderRef collider_create(const DynamicArray<Vec3>& points) {
 
   if(!result.IsValid()) {
     FREYA_LOG_ERROR("Failed to create a convex hull collider - %s", result.GetError().c_str());
+    return nullptr;
+  }
+
+  // Done!
+  return result.Get();
+}
+
+ColliderRef collider_create(const DynamicArray<Triangle>& triangles) {
+  // Convert our triangles into Jolt triangles
+
+  JPH::TriangleList jolt_triangles;
+  jolt_triangles.resize(triangles.size());
+
+  for(sizei i = 0; i < triangles.size(); i++) {
+    const Triangle& tri = triangles[i];
+
+    jolt_triangles[i].mV[0] = JPH::Float3(tri.points[0].x, tri.points[0].y, tri.points[0].z);
+    jolt_triangles[i].mV[1] = JPH::Float3(tri.points[1].x, tri.points[1].y, tri.points[1].z);
+    jolt_triangles[i].mV[2] = JPH::Float3(tri.points[2].x, tri.points[2].y, tri.points[2].z);
+  }
+
+  // Create the Jolt shape
+
+  JPH::MeshShapeSettings shape_settings(jolt_triangles);
+  shape_settings.Sanitize();
+  
+  JPH::Shape::ShapeResult result = shape_settings.Create();
+  if(!result.IsValid()) {
+    FREYA_LOG_ERROR("Failed to create a mesh shape collider - %s", result.GetError().c_str());
     return nullptr;
   }
 
