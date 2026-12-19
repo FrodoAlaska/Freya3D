@@ -35,6 +35,8 @@ static bool check_valid_extension(const freya::FilePath& ext) {
          ext == ".GLTF" || 
          ext == ".glb"  || 
          ext == ".GLB"  || 
+         ext == ".obj"  || 
+         ext == ".OBJ"  || 
          ext == ".fbx"  || 
          ext == ".FBX";
 }

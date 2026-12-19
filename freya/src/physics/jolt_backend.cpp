@@ -402,8 +402,11 @@ PhysicsBodyID physics_world_create_body(const PhysicsBodyDesc& desc) {
   body_settings.mRestitution   = desc.restitution;
   body_settings.mFriction      = desc.friction;
   body_settings.mGravityFactor = desc.gravity_factor;
-  body_settings.mIsSensor      = desc.is_sensor;  
-  body_settings.mUserData      = desc.user_data;
+
+  body_settings.mIsSensor                    = desc.is_sensor;  
+  body_settings.mEnhancedInternalEdgeRemoval = desc.internal_edge_removal;
+
+  body_settings.mUserData = desc.user_data;
 
   // Create the body
  

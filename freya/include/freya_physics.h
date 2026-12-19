@@ -320,24 +320,24 @@ struct PhysicsBodyDesc {
   /// Make sure to set this value between a range of `[0, 1]`. 
   ///
   /// @NOTE: This value is set to `0.1f` by default.
-  f32 restitution    = 0.1f;
+  f32 restitution            = 0.1f;
 
   /// The starting friction of the physics body.
   /// Make sure to set this value between a range of `[0, 1]`. 
   ///
   /// @NOTE: This value is set to `0.0f` by default.
-  f32 friction       = 0.0f;
+  f32 friction               = 0.0f;
 
   /// The starting factor which will determine by 
   /// how much the physics body is affected by gravity. 
   /// Make sure to set this value between a range of `[0, 1]`. 
   ///
   /// @NOTE: This value is set to `1.0f` by default.
-  f32 gravity_factor = 1.0f;
+  f32 gravity_factor         = 1.0f;
 
   /// User-specific data to keep in the physics body 
   /// for later retrieval.
-  u64 user_data      = 0;
+  u64 user_data              = 0;
 
   /// If this flag is set to `true`, the body will 
   /// act as a sensor, which will detect collisions 
@@ -345,7 +345,15 @@ struct PhysicsBodyDesc {
   /// as a trigger.
   ///
   /// @NOTE: By default, this value is set to `false`.
-  bool is_sensor    = false;    
+  bool is_sensor             = false;    
+
+  /// Indicates to the physics engine that extra effort 
+  /// is allocated to remove ghost contacts,
+  /// or collisions with internal edges. It is more 
+  /// expensive, however, so be cautious whilst using it.
+  ///
+  /// @NOTE: By default, this value is set to `false`.
+  bool internal_edge_removal = false;
 };
 /// PhysicsBodyDesc
 ///---------------------------------------------------------------------------------------------------------------------
