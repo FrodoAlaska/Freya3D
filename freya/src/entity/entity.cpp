@@ -516,7 +516,8 @@ StaticBodyComponent& entity_add_static_body(EntityWorld& world,
                                             EntityID& entt, 
                                             PhysicsBodyDesc& desc, 
                                             const OnCollisionFn& enter_func, 
-                                            const OnCollisionFn& exit_func) {
+                                            const OnCollisionFn& exit_func, 
+                                            const OnRayCastHitFn& ray_func) {
   Transform& transform = world.get<Transform>(entt);
 
   desc.position  = transform._position;
@@ -525,14 +526,15 @@ StaticBodyComponent& entity_add_static_body(EntityWorld& world,
   desc.user_data = (u64)entt;
 
   PhysicsBodyID body = physics_world_create_and_add_body(desc);
-  return world.emplace<StaticBodyComponent>(entt, body, enter_func, exit_func);
+  return world.emplace<StaticBodyComponent>(entt, body, enter_func, exit_func, ray_func);
 }
 
 DynamicBodyComponent& entity_add_dynamic_body(EntityWorld& world, 
                                               EntityID& entt, 
                                               PhysicsBodyDesc& desc, 
                                               const OnCollisionFn& enter_func, 
-                                              const OnCollisionFn& exit_func) {
+                                              const OnCollisionFn& exit_func, 
+                                              const OnRayCastHitFn& ray_func) {
   Transform& transform = world.get<Transform>(entt);
 
   desc.position  = transform._position;
@@ -540,7 +542,7 @@ DynamicBodyComponent& entity_add_dynamic_body(EntityWorld& world,
   desc.user_data = (u64)entt;
 
   PhysicsBodyID body = physics_world_create_and_add_body(desc);
-  return world.emplace<DynamicBodyComponent>(entt, body, enter_func, exit_func);
+  return world.emplace<DynamicBodyComponent>(entt, body, enter_func, exit_func, ray_func);
 }
 
 CharacterComponent& entity_add_character_body(EntityWorld& world, 
@@ -548,6 +550,7 @@ CharacterComponent& entity_add_character_body(EntityWorld& world,
                                               CharacterBodyDesc& desc, 
                                               const OnCollisionFn& enter_func,
                                               const OnCollisionFn& exit_func,
+                                              const OnRayCastHitFn& ray_func,
                                               f32 collision_tolerance) {
   Transform& transform = world.get<Transform>(entt);
 
@@ -558,7 +561,15 @@ CharacterComponent& entity_add_character_body(EntityWorld& world,
   CharacterRef character = character_body_create(desc);
   physics_world_add_character(character);
 
-  return world.emplace<CharacterComponent>(entt, character, enter_func, exit_func, collision_tolerance);
+  return world.emplace<CharacterComponent>(entt, character, enter_func, exit_func, ray_func, collision_tolerance);
+}
+
+GUIComponent& entity_add_gui(EntityWorld& world, 
+                             EntityID& entt, 
+                             const String& name,
+                             const OnGuiFn& gui_func,
+                             void* user_data) {
+  return world.emplace<GUIComponent>(entt, name, gui_func, user_data);
 }
 
 bool entity_on_collision_enter(EntityWorld& world, EntityID& entt, EntityID& other, const Vec3& normal, void* user_data) {
@@ -571,6 +582,9 @@ bool entity_on_collision_enter(EntityWorld& world, EntityID& entt, EntityID& oth
   }
   else if(entity_has_component<DynamicBodyComponent>(world, entt)) {
     coll_func = entity_get_component<DynamicBodyComponent>(world, entt).enter_func;
+  }
+  else if(entity_has_component<CharacterComponent>(world, entt)) {
+    coll_func = entity_get_component<CharacterComponent>(world, entt).enter_func;
   }
 
   // Call the function
@@ -596,6 +610,9 @@ bool entity_on_collision_exit(EntityWorld& world, EntityID& entt, EntityID& othe
   else if(entity_has_component<DynamicBodyComponent>(world, entt)) {
     coll_func = entity_get_component<DynamicBodyComponent>(world, entt).exit_func;
   }
+  else if(entity_has_component<CharacterComponent>(world, entt)) {
+    coll_func = entity_get_component<CharacterComponent>(world, entt).exit_func;
+  }
 
   // Call the function
 
@@ -606,6 +623,37 @@ bool entity_on_collision_exit(EntityWorld& world, EntityID& entt, EntityID& othe
   // Done!
   
   coll_func(world, entt, other, normal, user_data);
+  return true;
+}
+
+bool entity_on_raycast_hit(EntityWorld& world, 
+                           EntityID& entt, 
+                           const Vec3& point, 
+                           const Vec3& direction, 
+                           void* user_data) {
+  OnRayCastHitFn hit_func = nullptr;
+
+  // Retrieve the function from the correct component
+
+  if(entity_has_component<StaticBodyComponent>(world, entt)) {
+    hit_func = entity_get_component<StaticBodyComponent>(world, entt).ray_func;
+  }
+  else if(entity_has_component<DynamicBodyComponent>(world, entt)) {
+    hit_func = entity_get_component<DynamicBodyComponent>(world, entt).ray_func;
+  }
+  else if(entity_has_component<CharacterComponent>(world, entt)) {
+    hit_func = entity_get_component<CharacterComponent>(world, entt).ray_func;
+  }
+
+  // Call the function
+
+  if(!hit_func) {
+    return false;
+  }
+
+  // Done!
+  
+  hit_func(world, entt, point, direction, user_data);
   return true;
 }
 

@@ -69,6 +69,9 @@
     - [PRIORITY: LOW] - Add cascaded shadow maps
     - [PRIORITY: LOW] - Point light shadows      
 
+- Physics
+    - Implement `CharacterVirtual`
+
 - Multi-threading
     - ???
 

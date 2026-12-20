@@ -53,9 +53,20 @@ using OnCollisionFn = std::function<void(EntityWorld& world,
                                          const Vec3& normal, 
                                          void* user_data)>;
 
+/// Called when the physics body of `entt` is hit by a raycast in the physics world, 
+/// passing in `point`, `direction` (of the ray), and `user_data`.
+using OnRayCastHitFn = std::function<void(EntityWorld& world, 
+                                          EntityID& entt, 
+                                          const Vec3& point, 
+                                          const Vec3& direction, 
+                                          void* user_data)>;
+
 /// Called every update frame on `entt` which must have both `CameraControllerComponent`, 
 /// and `Camera` components to update the movements of the camera.
 using OnCameraControllerMoveFn = std::function<void(EntityWorld& world, EntityID& entt, f32 dt)>;
+
+/// Called every GUI frame on `entt`, passing in `user_data`. 
+using OnGuiFn = std::function<void(EntityWorld& world, EntityID& entt, void* user_data)>;
 
 /// Callbacks
 /// ----------------------------------------------------------------------
@@ -201,10 +212,12 @@ struct StaticBodyComponent {
   PhysicsBodyID body; 
 
   /// Function pointers that will be called either 
-  /// on collision enter or collision exit.
+  /// on collision enter or collision exit or raycast hit.
   
   OnCollisionFn enter_func = nullptr;
   OnCollisionFn exit_func  = nullptr;
+
+  OnRayCastHitFn ray_func = nullptr;
 };
 /// StaticBodyComponent
 /// ----------------------------------------------------------------------
@@ -217,10 +230,12 @@ struct DynamicBodyComponent {
   PhysicsBodyID body; 
 
   /// Function pointers that will be called either 
-  /// on collision enter or collision exit.
+  /// on collision enter or collision exit or raycast hit.
   
   OnCollisionFn enter_func = nullptr;
   OnCollisionFn exit_func  = nullptr;
+
+  OnRayCastHitFn ray_func = nullptr;
 };
 /// DynamicBodyComponent
 /// ----------------------------------------------------------------------
@@ -233,16 +248,29 @@ struct CharacterComponent {
   CharacterRef character = nullptr; 
 
   /// Function pointers that will be called either 
-  /// on collision enter or collision exit.
+  /// on collision enter or collision exit or raycast hit.
   
   OnCollisionFn enter_func = nullptr;
   OnCollisionFn exit_func  = nullptr;
+
+  OnRayCastHitFn ray_func = nullptr;
 
   /// The max distance between the floor and the character to still
   /// consider the character standing on the floor.
   f32 collision_tolerance  = 0.05f;
 };
 /// CharacterComponent
+/// ----------------------------------------------------------------------
+
+/// ----------------------------------------------------------------------
+/// GUIComponent
+struct GUIComponent {
+  String name = "";
+
+  OnGuiFn gui_func = nullptr;
+  void* user_data  = nullptr;
+};
+/// GUIComponent
 /// ----------------------------------------------------------------------
 
 /// ----------------------------------------------------------------------
@@ -373,7 +401,8 @@ FREYA_API StaticBodyComponent& entity_add_static_body(EntityWorld& world,
                                                       EntityID& entt, 
                                                       PhysicsBodyDesc& desc, 
                                                       const OnCollisionFn& enter_func = nullptr, 
-                                                      const OnCollisionFn& exit_func  = nullptr);
+                                                      const OnCollisionFn& exit_func  = nullptr, 
+                                                      const OnRayCastHitFn& ray_func  = nullptr);
 
 /// A helper function to add a dynamic body to `entt`, using the information 
 /// in `desc`, and `enter_func`, and `exit_func`, to call later on collision events. 
@@ -387,7 +416,8 @@ FREYA_API DynamicBodyComponent& entity_add_dynamic_body(EntityWorld& world,
                                                         EntityID& entt, 
                                                         PhysicsBodyDesc& desc, 
                                                         const OnCollisionFn& enter_func = nullptr, 
-                                                        const OnCollisionFn& exit_func  = nullptr);
+                                                        const OnCollisionFn& exit_func  = nullptr, 
+                                                        const OnRayCastHitFn& ray_func  = nullptr);
 
 /// A helper function to add a character body to `entt`, using the information 
 /// in `desc` with `collision_tolerance` to use every character update, and 
@@ -401,15 +431,33 @@ FREYA_API CharacterComponent& entity_add_character_body(EntityWorld& world,
                                                         CharacterBodyDesc& desc, 
                                                         const OnCollisionFn& enter_func = nullptr, 
                                                         const OnCollisionFn& exit_func  = nullptr, 
+                                                        const OnRayCastHitFn& ray_func  = nullptr,
                                                         f32 collision_tolerance         = 0.05f);
 
+/// A helper function to add a GUI component to `entt`, calling `gui_func` with a `name` section every 
+/// GUI frame and passing in `user_data`.
+FREYA_API GUIComponent& entity_add_gui(EntityWorld& world, 
+                                       EntityID& entt, 
+                                       const String& name,
+                                       const OnGuiFn& gui_func,
+                                       void* user_data = nullptr);
+
 /// A helper function to call the on enter collision function for the given `entt` if it's available, 
-/// passing in `other` and `normal`, and returning `true` if the function was successfully called, and `false` otherwise
+/// passing in `other` and `normal`, and returning `true` if the function was successfully called, and `false` otherwise.
 FREYA_API bool entity_on_collision_enter(EntityWorld& world, EntityID& entt, EntityID& other, const Vec3& normal, void* user_data);
 
 /// A helper function to call the on exit collision function for the given `entt` if it's available, 
-/// passing in `other` and `normal`, and returning `true` if the function was successfully called, and `false` otherwise
+/// passing in `other` and `normal`, and returning `true` if the function was successfully called, and `false` otherwise.
 FREYA_API bool entity_on_collision_exit(EntityWorld& world, EntityID& entt, EntityID& other, const Vec3 normal, void* user_data);
+
+/// A helper function to call the on raycast function for the given `entt` if it's available, 
+/// passing in `entt`, `point`, `direction`, and `user_data`, and returning 
+/// `true` if the function was successfully called, and `false` otherwise.
+FREYA_API bool entity_on_raycast_hit(EntityWorld& world, 
+                                     EntityID& entt, 
+                                     const Vec3& point, 
+                                     const Vec3& direction, 
+                                     void* user_data);
 
 /// A helper function that models a free camera controller.
 FREYA_API void entity_free_camera_controller_func(EntityWorld& world, EntityID& entt, f32 dt);
