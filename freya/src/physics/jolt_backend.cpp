@@ -503,12 +503,14 @@ bool physics_world_cast_ray(const RayCastDesc& cast_desc) {
     };
 
     // Send out an event
-   
-    Event event {
-      .type        = EVENT_PHYSICS_RAYCAST_HIT,
-      .cast_result = ray_result,
-    };
-    event_dispatch(event);
+    
+    if(cast_desc.can_fire_event) {
+      Event event {
+        .type        = EVENT_PHYSICS_RAYCAST_HIT,
+          .cast_result = ray_result,
+      };
+      event_dispatch(event);
+    }
   }
 
   return (collector.mHits.size() > 0);

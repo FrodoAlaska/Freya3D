@@ -211,6 +211,11 @@ struct RayCastDesc {
 
   /// The ray will only collide with objects in this layer.
   PhysicsObjectLayer object_layer          = PHYSICS_OBJECT_LAYER_0;
+
+  /// Indicates whether to fire an event or not. 
+  ///
+  /// @NOTE: By default this is set to `true`. 
+  bool can_fire_event                      = true;
 };
 /// RayCastDesc
 ///---------------------------------------------------------------------------------------------------------------------
