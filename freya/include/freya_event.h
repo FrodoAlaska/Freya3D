@@ -58,8 +58,6 @@ enum EventType {
   EVENT_PHYSICS_CONTACT_ADDED,
   EVENT_PHYSICS_CONTACT_REMOVED,
   EVENT_PHYSICS_CONTACT_PERSISTED,
-  
-  EVENT_PHYSICS_RAYCAST_HIT,
 
   /// Entity events
   
@@ -136,10 +134,6 @@ struct Event {
   /// by either `EVENT_PHYSICS_CONTACT_ADDED`,
   /// `EVENT_PHYSICS_CONTACT_REMOVED`, or `EVENT_PHYSICS_CONTACT_PERSISTED`.
   CollisionData collision_data;
-
-  /// The ray cast result given to this event 
-  /// by `EVENT_PHYSICS_RAYCAST_HIT`.
-  RayCastResult cast_result;
 
   /// The entity given to this event by 
   /// either `EVENT_ENTITY_ADDED` or `EVENT_ENTITY_DESTROYED`.

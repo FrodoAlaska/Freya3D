@@ -473,7 +473,7 @@ void physics_world_remove_character(CharacterRef character) {
   character->RemoveFromPhysicsSystem();
 }
 
-bool physics_world_cast_ray(const RayCastDesc& cast_desc) {
+bool physics_world_cast_ray(const RayCastDesc& cast_desc, DynamicArray<RayCastResult>& out_results) {
   const JPH::BroadPhaseQuery& broad_phase = s_world->physics_system.GetBroadPhaseQuery();
   
   // Cast the ray into the Jolt world
@@ -488,6 +488,7 @@ bool physics_world_cast_ray(const RayCastDesc& cast_desc) {
   
   // Complete our ray cast and send out events for all the successful hits
 
+  out_results.reserve(collector.mHits.size());
   for(sizei i = 0; i < collector.mHits.size(); i++) {
     // Make sense of the ray cast data
     
@@ -496,23 +497,11 @@ bool physics_world_cast_ray(const RayCastDesc& cast_desc) {
     JPH::Vec3 hit_point = ray.mOrigin + result->mFraction * 
                           (s_world->body_interface->GetCenterOfMassPosition(result->mBodyID) - ray.mOrigin);
 
-    RayCastResult ray_result = {
-      .body          = result->mBodyID, 
-      .point         = jph_vec3_to_vec3(hit_point),
-      .ray_direction = cast_desc.direction, 
-    };
-
-    // Send out an event
-    
-    if(cast_desc.can_fire_event) {
-      Event event {
-        .type        = EVENT_PHYSICS_RAYCAST_HIT,
-          .cast_result = ray_result,
-      };
-      event_dispatch(event);
-    }
+    // Write back the result
+    out_results.emplace_back(result->mBodyID, jph_vec3_to_vec3(hit_point), cast_desc.direction); 
   }
 
+  // Done!
   return (collector.mHits.size() > 0);
 }
 

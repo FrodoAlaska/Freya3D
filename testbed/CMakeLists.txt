@@ -17,8 +17,8 @@ set(TESTBED_INCLUDES
 )
 
 set(CURRENT_TESTBED 
-  "engine_testbed"
-  # "physics_testbed"
+  # "engine_testbed"
+  "physics_testbed"
 )
 ############################################################
 

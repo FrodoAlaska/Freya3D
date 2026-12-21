@@ -211,11 +211,6 @@ struct RayCastDesc {
 
   /// The ray will only collide with objects in this layer.
   PhysicsObjectLayer object_layer          = PHYSICS_OBJECT_LAYER_0;
-
-  /// Indicates whether to fire an event or not. 
-  ///
-  /// @NOTE: By default this is set to `true`. 
-  bool can_fire_event                      = true;
 };
 /// RayCastDesc
 ///---------------------------------------------------------------------------------------------------------------------
@@ -539,8 +534,9 @@ FREYA_API void physics_world_remove_and_destroy_body(PhysicsBodyID& body);
 FREYA_API void physics_world_remove_character(CharacterRef character);
 
 /// Cast a ray using the information provided by `cast_desc` into the world, 
-/// firing the `EVENT_PHYSICS_RAYCAST_HIT` event upon any successful intersections.
-FREYA_API bool physics_world_cast_ray(const RayCastDesc& cast_desc);
+/// returning the success status and writing back the results to `out_result` upon 
+/// any and successful intersections.
+FREYA_API bool physics_world_cast_ray(const RayCastDesc& cast_desc, DynamicArray<RayCastResult>& out_results);
 
 /// When safe mode is on, the physics world will access the bodies in a 
 /// multithreaded-fashion, making sure to surround the body access functions 

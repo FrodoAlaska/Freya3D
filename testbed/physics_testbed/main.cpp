@@ -14,27 +14,6 @@ static MainState s_state;
 ///---------------------------------------------------------------------------------------------------------------------
 
 ///---------------------------------------------------------------------------------------------------------------------
-/// Callbacks
-
-static bool on_raycast_hit(const freya::Event& event, const void* dispatcher, const void* listener) {
-  freya::Level* level = (freya::Level*)listener;
-
-  // Get the entity ID
-  freya::EntityID entt = (freya::EntityID)freya::physics_body_get_user_data(event.cast_result.body);
-
-  // Change the name of the current entity 
-
-  freya::SceneComponent& scene = freya::entity_get_component<freya::SceneComponent>(level->world, entt);
-  s_state.current_entt         = scene.tag;
-
-  // Done!
-  return true;
-}
-
-/// Callbacks
-///---------------------------------------------------------------------------------------------------------------------
-
-///---------------------------------------------------------------------------------------------------------------------
 /// Main level functions
 
 bool main_level_load(freya::Level* level) {
@@ -163,9 +142,6 @@ bool main_level_load(freya::Level* level) {
     };
     freya::StaticBodyComponent& body = freya::entity_add_static_body(level->world, entt, body_desc);
   }
-  
-  // Listen to events
-  freya::event_register(freya::EVENT_PHYSICS_RAYCAST_HIT, on_raycast_hit, level);
 
   // Done!
   return true;
@@ -211,9 +187,21 @@ void main_level_update(freya::Level* level, freya::f32 dt) {
     freya::Vec2 mouse_pos = freya::input_mouse_position();
 
     freya::RayCastDesc ray_desc = freya::camera_screen_to_world_space(camera, mouse_pos);
-    if(!freya::physics_world_cast_ray(ray_desc)) {
+    freya::DynamicArray<freya::RayCastResult> results;
+
+    if(!freya::physics_world_cast_ray(ray_desc, results)) {
       s_state.current_entt = "NONE";
     }
+
+    // Get the entity ID
+    
+    freya::RayCastResult& result = results[0];
+    freya::EntityID entt         = (freya::EntityID)freya::physics_body_get_user_data(result.body);
+
+    // Change the name of the current entity 
+
+    freya::SceneComponent& scene = freya::entity_get_component<freya::SceneComponent>(level->world, entt);
+    s_state.current_entt         = scene.tag;
   }
 }
 
