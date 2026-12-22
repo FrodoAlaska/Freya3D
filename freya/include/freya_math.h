@@ -551,6 +551,9 @@ FREYA_API const Quat quat_set_mat4(const Mat4& mat);
 /// Rotates and returns a quaternion using the given `axis` by `angle` in radians.
 FREYA_API const Quat quat_angle_axis(const Vec3& axis, const f32 angle);
 
+/// Build a look at quaternion based on the given `direction` and `up`.
+FREYA_API const Quat quat_look_at(const Vec3& direction, const Vec3& up);
+
 /// Convert the given `q` to a 3x3 rotation matrix
 FREYA_API const Mat3 quat_to_mat3(const Quat& q);
 

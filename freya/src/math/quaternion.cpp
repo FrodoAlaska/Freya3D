@@ -39,6 +39,10 @@ const Quat quat_angle_axis(const Vec3& axis, const f32 angle) {
   return glm::angleAxis(angle, axis);
 }
 
+const Quat quat_look_at(const Vec3& direction, const Vec3& up) {
+  return glm::quatLookAt(direction, up);
+}
+
 const Mat3 quat_to_mat3(const Quat& q) {
   return glm::mat3_cast(q);
 }
