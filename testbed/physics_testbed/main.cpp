@@ -189,7 +189,7 @@ void main_level_update(freya::Level* level, freya::f32 dt) {
     freya::RayCastDesc ray_desc = freya::camera_screen_to_world_space(camera, mouse_pos);
     freya::DynamicArray<freya::RayCastResult> results;
 
-    if(!freya::physics_world_cast_ray(ray_desc, results)) {
+    if(!freya::physics_world_broad_phase_cast_ray(ray_desc, results)) {
       s_state.current_entt = "NONE";
       return;
     }

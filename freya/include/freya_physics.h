@@ -535,8 +535,18 @@ FREYA_API void physics_world_remove_character(CharacterRef character);
 
 /// Cast a ray using the information provided by `cast_desc` into the world, 
 /// returning the success status and writing back the results to `out_result` upon 
-/// any and successful intersections.
-FREYA_API bool physics_world_cast_ray(const RayCastDesc& cast_desc, DynamicArray<RayCastResult>& out_results);
+/// any and successful intersections. 
+///
+/// Casting a ray in the broad phase will test against the AABB of the bodies, and not the shapes. 
+/// This is good for fast ray casts, where accuracy of the exact shape is not important.
+FREYA_API bool physics_world_broad_phase_cast_ray(const RayCastDesc& cast_desc, DynamicArray<RayCastResult>& out_results);
+
+/// Similar to the `physics_world_broadphase_cast_ray`, but casts the ray in the 
+/// narrow phase, which is very accurate when it comes to exact shapes of the bodies. 
+///
+/// Unlike, `physics_world_broad_phase_cast_ray`, though, this function returns the closest 
+/// and immediate shape that was hit by the ray, and writes its result back to `out_result`.
+FREYA_API bool physics_world_narrow_phase_cast_ray(const RayCastDesc& cast_desc, RayCastResult& out_result);
 
 /// When safe mode is on, the physics world will access the bodies in a 
 /// multithreaded-fashion, making sure to surround the body access functions 

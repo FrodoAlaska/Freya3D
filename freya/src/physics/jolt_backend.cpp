@@ -473,7 +473,7 @@ void physics_world_remove_character(CharacterRef character) {
   character->RemoveFromPhysicsSystem();
 }
 
-bool physics_world_cast_ray(const RayCastDesc& cast_desc, DynamicArray<RayCastResult>& out_results) {
+bool physics_world_broad_phase_cast_ray(const RayCastDesc& cast_desc, DynamicArray<RayCastResult>& out_results) {
   const JPH::BroadPhaseQuery& broad_phase = s_world->physics_system.GetBroadPhaseQuery();
   
   // Cast the ray into the Jolt world
@@ -503,6 +503,34 @@ bool physics_world_cast_ray(const RayCastDesc& cast_desc, DynamicArray<RayCastRe
 
   // Done!
   return (collector.mHits.size() > 0);
+}
+
+bool physics_world_narrow_phase_cast_ray(const RayCastDesc& cast_desc, RayCastResult& out_result) {
+  const JPH::NarrowPhaseQuery& narrow_phase = s_world->physics_system.GetNarrowPhaseQuery();
+ 
+  // Setup the ray
+
+  JPH::RayCastResult result;
+  JPH::RRayCast ray(vec3_to_jph_vec3(cast_desc.origin), vec3_to_jph_vec3(cast_desc.direction * cast_desc.distance));
+
+  // Cast thy ray!
+  
+  bool has_hit = narrow_phase.CastRay(ray, 
+                                      result, 
+                                      JPH::SpecifiedBroadPhaseLayerFilter((JPH::BroadPhaseLayer)cast_desc.broad_phase_layer), 
+                                      JPH::SpecifiedObjectLayerFilter((JPH::ObjectLayer)cast_desc.object_layer));
+
+  // Write back the result
+
+  JPH::Vec3 hit_point = ray.mOrigin + result.mFraction * 
+                        (s_world->body_interface->GetCenterOfMassPosition(result.mBodyID) - ray.mOrigin);
+
+  out_result.body          = result.mBodyID;
+  out_result.point         = jph_vec3_to_vec3(hit_point);
+  out_result.ray_direction = cast_desc.direction; 
+
+  // Done!
+  return has_hit;
 }
 
 void physics_world_set_safe_mode(const bool safe) {
