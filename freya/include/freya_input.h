@@ -344,6 +344,9 @@ FREYA_API const bool input_action_up(const String& action_name);
 /// Retrieve an `InputAction` struct with the name `action_name`.
 FREYA_API const InputAction& input_get_action(const String& action_name);
 
+/// Set the current mouse position to the given `mouse_pos`.
+FREYA_API void input_set_mouse_position(const Vec2& mouse_pos);
+
 /// Input functions 
 ///---------------------------------------------------------------------------------------------------------------------
 

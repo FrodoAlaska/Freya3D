@@ -375,6 +375,11 @@ const InputAction& input_get_action(const String& action_name) {
   return s_input.actions[action_name];
 }
 
+void input_set_mouse_position(const Vec2& mouse_pos) {
+  GLFWwindow* window = (GLFWwindow*)window_get_handle();
+  glfwSetCursorPos(window, mouse_pos.x, mouse_pos.y);
+}
+
 /// Input functions
 /// ---------------------------------------------------------------------
 
