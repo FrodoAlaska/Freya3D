@@ -10,7 +10,7 @@ namespace freya { // Start of freya
 ///---------------------------------------------------------------------------------------------------------------------
 /// Default pass functions
 
-void default_pass_commit(RenderPass& pass, RenderQueue& queue, Window* window, const FrameData_t& data) {
+void default_pass_commit(RenderPass& pass, RenderQueue& queue, const FrameData_t& data) {
   FREYA_PROFILE_FUNCTION();
   
   // Set up the swapchain 
@@ -22,7 +22,7 @@ void default_pass_commit(RenderPass& pass, RenderQueue& queue, Window* window, c
 
   // Begin the pass 
 
-  pass.frame_size = window_get_size(window);
+  pass.frame_size = window_get_size();
 
   sg_begin_pass(&pass.pass);
   sg_apply_viewport(0, 0, pass.frame_size.x, pass.frame_size.y, true);

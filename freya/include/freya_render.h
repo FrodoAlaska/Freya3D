@@ -104,7 +104,7 @@ FREYA_API void animator_update(Animator& anim, f32 dt);
 /// Renderer functions
 
 /// Initialize the internal data of the renderer.
-FREYA_API void renderer_init(Window* window);
+FREYA_API void renderer_init();
 
 /// Shutdown and destroy any resources created by the renderer.
 FREYA_API void renderer_shutdown();
@@ -154,9 +154,6 @@ FREYA_API sg_swapchain renderer_get_default_swapchain();
 
 /// Retrieve the `AssetGroupID` the renderer is currently using.
 FREYA_API AssetGroupID& renderer_get_asset_group_id();
-
-/// Retrieve the current `Window` the renderer is using.
-FREYA_API Window* renderer_get_window();
 
 /// Retrieve the `RendererDefaults` the renderer is currently holding.
 FREYA_API const RendererDefaults& renderer_get_defaults();

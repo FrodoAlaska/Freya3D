@@ -38,7 +38,7 @@ static BloomPass s_bloom;
 ///---------------------------------------------------------------------------------------------------------------------
 /// Bloom pass functions
 
-void bloom_pass_init(RenderPass& pass, Window* window) {
+void bloom_pass_init(RenderPass& pass) {
   // Resize the number of bloom levels 
 
   constexpr sizei BLOOM_LEVELS = 8; 
@@ -50,7 +50,7 @@ void bloom_pass_init(RenderPass& pass, Window* window) {
 
   // Setup the default size
   
-  pass.frame_size = window_get_size(window);
+  pass.frame_size = window_get_size();
   IVec2 size      = pass.frame_size / 2;
 
   // Setup the sampler 
@@ -82,7 +82,7 @@ void bloom_pass_init(RenderPass& pass, Window* window) {
 
     image_desc.width        = size.x;
     image_desc.height       = size.y;
-    image_desc.sample_count = window_get_samples_count(window);
+    image_desc.sample_count = window_get_samples_count();
 
     image_desc.pixel_format           = SG_PIXELFORMAT_RGBA16F; 
     image_desc.usage.color_attachment = true;
@@ -118,8 +118,7 @@ void bloom_pass_init(RenderPass& pass, Window* window) {
 void bloom_pass_commit(RenderPass& pass, 
                        sg_view input_view,
                        RenderQueue& downscale_queue, 
-                       RenderQueue& upscale_queue, 
-                       Window* window) {
+                       RenderQueue& upscale_queue) {
   FREYA_PROFILE_FUNCTION();
   
   // Set the defaults 

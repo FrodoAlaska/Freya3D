@@ -9,7 +9,7 @@ namespace freya { // Start of freya
 ///---------------------------------------------------------------------------------------------------------------------
 /// Shadow pass functions
 
-void shadow_pass_init(RenderPass& pass, Window* window, const IVec2& shadow_size) {
+void shadow_pass_init(RenderPass& pass, const IVec2& shadow_size) {
   // 
   // Setup the attachments 
   //
@@ -37,7 +37,7 @@ void shadow_pass_init(RenderPass& pass, Window* window, const IVec2& shadow_size
 
     image_desc.width        = pass.frame_size.x;
     image_desc.height       = pass.frame_size.y;
-    image_desc.sample_count = window_get_samples_count(window);
+    image_desc.sample_count = window_get_samples_count();
 
     image_desc.pixel_format                   = SG_PIXELFORMAT_DEPTH; 
     image_desc.usage.depth_stencil_attachment = true;

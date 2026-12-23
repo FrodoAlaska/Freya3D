@@ -22,7 +22,6 @@ namespace freya { // Start of freya
 ///---------------------------------------------------------------------------------------------------------------------
 /// GUIState
 struct GUIState {
-  Window* window          = nullptr; 
   GLFWwindow* glfw_window = nullptr;
 
   ImGuiIO io_config;
@@ -89,11 +88,9 @@ static bool on_mouse_action(const Event& event, const void* dispatcher, const vo
 ///---------------------------------------------------------------------------------------------------------------------
 /// GUI functions
 
-bool gui_init(Window* window) {
+bool gui_init() {
   // Setting default values for the GUI
-  
-  s_gui        = GUIState{};
-  s_gui.window = window;
+  s_gui = GUIState{};
 
   // Set up ImGui context
   
@@ -111,7 +108,7 @@ bool gui_init(Window* window) {
 
   // Setting up the glfw backend
  
-  s_gui.glfw_window = (GLFWwindow*)window_get_handle(window);
+  s_gui.glfw_window = (GLFWwindow*)window_get_handle();
 
   if(!ImGui_ImplGlfw_InitForOpenGL(s_gui.glfw_window, true)) {
     FREYA_LOG_ERROR("Failed to initialize GLFW for ImGui");
@@ -202,11 +199,11 @@ void gui_debug_info() {
   //
   { 
     if(ImGui::CollapsingHeader("Mouse")) {
-      Vec2 mouse_pos    = input_mouse_position();
-      Vec2 mouse_offset = input_mouse_offset();
+      Vec2 mouse_pos      = input_mouse_position();
+      Vec2 last_mouse_pos = input_last_mouse_position();
 
-      ImGui::Text("Position: %s", vec2_to_string(mouse_pos).c_str());
-      ImGui::Text("Offset: %s", vec2_to_string(mouse_offset).c_str());
+      ImGui::Text("Current position: %s", vec2_to_string(mouse_pos).c_str());
+      ImGui::Text("Previous position: %s", vec2_to_string(last_mouse_pos).c_str());
     } 
   }
 
@@ -261,9 +258,9 @@ void gui_debug_info() {
     if(ImGui::CollapsingHeader("Window")) {
       // Fullscreen 
 
-      bool is_fullscreen = window_is_fullscreen(s_gui.window);
+      bool is_fullscreen = window_is_fullscreen();
       if(ImGui::Checkbox("Fullscreen", &is_fullscreen)) {
-        window_set_fullscreen(s_gui.window, is_fullscreen);
+        window_set_fullscreen(is_fullscreen);
       }
     }
   }

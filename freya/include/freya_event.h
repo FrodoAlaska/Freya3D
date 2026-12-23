@@ -104,8 +104,8 @@ struct Event {
   /// The current mouse position (relative to the screen). 
   Vec2 mouse_position;
   
-  /// By how much did the mouse move since the last frame? 
-  Vec2 mouse_offset;
+  /// The mouse position on the previous frame (relative to the screen). 
+  Vec2 last_mouse_position;
    
   /// The mouse button that was just pressed.
   i32 mouse_button_pressed; 

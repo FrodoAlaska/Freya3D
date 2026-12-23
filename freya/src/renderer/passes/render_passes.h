@@ -112,7 +112,7 @@ struct GeometryPassData {
 ///---------------------------------------------------------------------------------------------------------------------
 /// Shadow pass functions
 
-void shadow_pass_init(RenderPass& pass, Window* window, const IVec2& shadow_size = IVec2(1024));
+void shadow_pass_init(RenderPass& pass, const IVec2& shadow_size = IVec2(1024));
 
 void shadow_pass_prepare(RenderPass& pass, const Camera& camera, const DirectionalLightComponent& light, Mat4& out_mat);
 
@@ -124,7 +124,7 @@ void shadow_pass_commit(RenderPass& pass, RenderQueue& queue, FrameData_t& frame
 ///---------------------------------------------------------------------------------------------------------------------
 /// Geometry pass functions
 
-void geometry_pass_init(RenderPass& pass, Window* window);
+void geometry_pass_init(RenderPass& pass);
 
 void geometry_pass_commit(RenderPass& pass, const GeometryPassData& data);
 
@@ -134,13 +134,12 @@ void geometry_pass_commit(RenderPass& pass, const GeometryPassData& data);
 ///---------------------------------------------------------------------------------------------------------------------
 /// Bloom pass functions
 
-void bloom_pass_init(RenderPass& pass, Window* window);
+void bloom_pass_init(RenderPass& pass);
 
 void bloom_pass_commit(RenderPass& pass, 
                        sg_view input_view,
                        RenderQueue& downscale_queue, 
-                       RenderQueue& upscale_queue, 
-                       Window* window);
+                       RenderQueue& upscale_queue);
 
 /// Bloom pass functions
 ///---------------------------------------------------------------------------------------------------------------------
@@ -148,7 +147,7 @@ void bloom_pass_commit(RenderPass& pass,
 ///---------------------------------------------------------------------------------------------------------------------
 /// Default pass functions
 
-void default_pass_commit(RenderPass& pass, RenderQueue& queue, Window* window, const FrameData_t& data);
+void default_pass_commit(RenderPass& pass, RenderQueue& queue, const FrameData_t& data);
 
 /// Default pass functions
 ///---------------------------------------------------------------------------------------------------------------------

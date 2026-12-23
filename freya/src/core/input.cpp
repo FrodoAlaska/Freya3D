@@ -13,29 +13,29 @@ namespace freya { // Start of freya
 /// ---------------------------------------------------------------------
 /// InputState
 struct InputState {
-  // Keyboard state
+  /// Keyboard state
   
   bool current_key_state[KEYS_MAX];
   bool previous_key_state[KEYS_MAX];
 
-  // Mouse state
+  /// Mouse state
   
   bool current_mouse_state[MOUSE_BUTTONS_MAX];
   bool previous_mouse_state[MOUSE_BUTTONS_MAX];
 
+  Vec2 last_mouse_position;
   Vec2 mouse_position;
-  Vec2 mouse_offset; 
   Vec2 scroll_value;
 
   bool cursor_entered;
 
-  // Joystick state
+  /// Joystick state
   
   bool connected_joysticks[JOYSTICK_ID_LAST + 1];
   bool current_gamepad_state[JOYSTICK_ID_LAST + 1][GAMEPAD_BUTTONS_MAX];
   bool previous_gamepad_state[JOYSTICK_ID_LAST + 1][GAMEPAD_BUTTONS_MAX];
 
-  // Actions state
+  /// Actions state
   HashMap<String, InputAction> actions;
 };
 
@@ -53,16 +53,12 @@ static bool key_callback(const Event& event, const void* dispatcher, const void*
       s_input.current_key_state[event.key_released] = false;
       return true;
     default:
-      return false;
+      return true;
   }
 }
 
 static bool mouse_callback(const Event& event, const void* dispatcher, const void* listener) {
   switch(event.type) {
-    case EVENT_MOUSE_MOVED:
-      s_input.mouse_position = event.mouse_position;
-      s_input.mouse_offset   = event.mouse_offset;
-    return true;
     case EVENT_MOUSE_ENTER: 
       s_input.cursor_entered = true;
       return true;
@@ -79,7 +75,7 @@ static bool mouse_callback(const Event& event, const void* dispatcher, const voi
       s_input.scroll_value = event.mouse_scroll_value;
       return true;
     default:
-      return false;
+      return true;
   }
 }
 
@@ -92,7 +88,7 @@ static bool joystick_callback(const Event& event, const void* dispatcher, const 
       s_input.connected_joysticks[event.joystick_id] = false;
       return true;
     default:
-      return false;
+      return true;
   }
 }
 /// Callbacks
@@ -188,11 +184,24 @@ const bool input_button_up(const MouseButton button) {
 }
 
 Vec2 input_mouse_position() {
+  GLFWwindow* window = (GLFWwindow*)window_get_handle();
+
+  // Update the last position 
+  s_input.last_mouse_position = s_input.mouse_position;
+
+  // Update the current position
+
+  f64 x_pos, y_pos;
+  glfwGetCursorPos(window, &x_pos, &y_pos);
+
+  // Done!
+  
+  s_input.mouse_position = Vec2(x_pos, y_pos);
   return s_input.mouse_position;
 }
 
-Vec2 input_mouse_offset() {
-  return s_input.mouse_offset;
+Vec2 input_last_mouse_position() {
+  return s_input.last_mouse_position;
 }
 
 Vec2 input_mouse_scroll_value() {

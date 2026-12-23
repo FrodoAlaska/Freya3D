@@ -191,6 +191,7 @@ void main_level_update(freya::Level* level, freya::f32 dt) {
 
     if(!freya::physics_world_cast_ray(ray_desc, results)) {
       s_state.current_entt = "NONE";
+      return;
     }
 
     // Get the entity ID
@@ -212,6 +213,8 @@ void main_level_gui(freya::Level* level) {
   ImGui::Text("%s", s_state.current_entt.c_str());
   
   freya::gui_end_panel();
+
+  freya::gui_debug_info();
 }
 
 /// Main level functions

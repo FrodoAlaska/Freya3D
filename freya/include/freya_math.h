@@ -380,7 +380,7 @@ FREYA_API const f32 vec3_dot(const Vec3& v1, const Vec3& v2);
 /// Returns the cross product between `v1` and `v2`
 FREYA_API const Vec3 vec3_cross(const Vec3& v1, const Vec3& v2);
 
-/// Returns the euler distance between `point1` and `point2`
+/// Returns the euler distance between `v1` and `v1`
 FREYA_API const f32 vec3_distance(const Vec3& v1, const Vec3& v2);
 
 /// Returns the resulting rotation of `vec` by `angle`. 

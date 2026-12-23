@@ -8,10 +8,8 @@ namespace freya { // Start of freya
 /// Engine
 struct Engine {
   /// Engine state
-
+  
   EngineDesc engine_desc;
-  Window* window;
-
   i32 exit_code = 0;
 
   /// Levels state 
@@ -39,7 +37,7 @@ static Engine s_engine;
 /// Callbacks
 
 static bool on_engine_quit(const Event& event, const void* dispatcher, const void* listener) {
-  window_set_should_close(s_engine.window, true);
+  window_set_should_close(true);
   return false;
 }
 
@@ -117,8 +115,8 @@ void engine_init(const EngineDesc& desc) {
     .samples_count = desc.samples_count,
   };
 
-  s_engine.window = window_open(window_desc);
-  FREYA_ASSERT(s_engine.window);
+  bool has_opened = window_open(window_desc);
+  FREYA_ASSERT(has_opened);
 
   // Useful input actions init
   
@@ -145,7 +143,7 @@ void engine_init(const EngineDesc& desc) {
   asset_manager_init();
 
   // Renderer init 
-  renderer_init(s_engine.window);
+  renderer_init();
 
   // Audio init
   audio_device_init(nullptr);
@@ -161,7 +159,7 @@ void engine_init(const EngineDesc& desc) {
   physics_world_init(world_desc);
 
   // GUI init 
-  gui_init(s_engine.window);
+  gui_init();
   
   // Listen to events
   event_register(EVENT_APP_QUIT, on_engine_quit);
@@ -178,14 +176,14 @@ i32 engine_run() {
   //
 
   check_level_change();
-  while(window_is_open(s_engine.window)) {
+  while(window_is_open()) {
     Level* current_level = s_engine.levels[s_engine.current_level];
     f32 delta_time       = clock_get_delta_time();
 
     FREYA_ASSERT(current_level, "No current level is set!");
 
     // Poll for input events
-    window_poll_events(s_engine.window);
+    window_poll_events();
 
     // Physics step
     physics_world_step();
@@ -223,7 +221,7 @@ i32 engine_run() {
     clock_update();
 
     // Present
-    window_swap_buffers(s_engine.window, s_engine.engine_desc.has_vsync);
+    window_swap_buffers(s_engine.engine_desc.has_vsync);
   }
 
   //
@@ -252,7 +250,7 @@ i32 engine_run() {
   
   renderer_shutdown();
 
-  window_close(s_engine.window);
+  window_close();
   event_shutdown();
 
   // Done! 
@@ -266,8 +264,7 @@ void engine_push_level(const LevelDesc& desc) {
 
   Level* level = new Level{};
 
-  level->name   = desc.name;
-  level->window = s_engine.window;
+  level->name = desc.name;
 
   level->load_func   = desc.load_func; 
   level->unload_func = desc.unload_func; 

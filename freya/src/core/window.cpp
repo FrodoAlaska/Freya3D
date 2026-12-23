@@ -32,8 +32,9 @@ struct Window {
 
   Vec2 mouse_position      = Vec2(0.0f); 
   Vec2 last_mouse_position = Vec2(0.0f); 
-  Vec2 mouse_offset        = Vec2(0.0f); 
 };
+
+static Window s_window;
 /// Window
 ///---------------------------------------------------------------------------------------------------------------------
 
@@ -45,14 +46,12 @@ static void error_callback(int err_code, const char* desc) {
 }
 
 static void window_pos_callback(GLFWwindow* handle, int xpos, int ypos) {
-  Window* window = (Window*)glfwGetWindowUserPointer(handle);
-
-  window->position.x = xpos;
-  window->position.y = ypos;
+  s_window.position.x = xpos;
+  s_window.position.y = ypos;
   
   event_dispatch(Event {
     .type            = EVENT_WINDOW_MOVED, 
-    .window_position = window->position,
+    .window_position = s_window.position,
   });
 }
 
@@ -65,43 +64,38 @@ static void window_maxmize_callback(GLFWwindow* handle, int maximized) {
 }
 
 static void window_focus_callback(GLFWwindow* handle, int focused) {
-  Window* window     = (Window*)glfwGetWindowUserPointer(handle);
-  window->is_focused = focused;
+  s_window.is_focused = focused;
 
   event_dispatch(Event {
     .type             = EVENT_WINDOW_FOCUSED, 
-    .window_has_focus = window->is_focused,
+    .window_has_focus = s_window.is_focused,
   });
 }
 
 static void window_framebuffer_resize_callback(GLFWwindow* handle, int width, int height) {
-  Window* window = (Window*)glfwGetWindowUserPointer(handle);
-
-  window->frame_size.x = width;
-  window->frame_size.y = height;
+  s_window.frame_size.x = width;
+  s_window.frame_size.y = height;
   
   event_dispatch(Event {
     .type                    = EVENT_WINDOW_FRAMEBUFFER_RESIZED, 
-    .window_framebuffer_size = window->frame_size,
+    .window_framebuffer_size = s_window.frame_size,
   });
 }
 
 static void window_resize_callback(GLFWwindow* handle, int width, int height) {
-  Window* window = (Window*)glfwGetWindowUserPointer(handle);
-
   // Set the client size
 
-  window->size.x = width;
-  window->size.y = height;
+  s_window.size.x = width;
+  s_window.size.y = height;
 
   // Set the frame size
-  glfwGetFramebufferSize(window->handle, &window->frame_size.x, &window->frame_size.y);
+  glfwGetFramebufferSize(s_window.handle, &s_window.frame_size.x, &s_window.frame_size.y);
 
   // Fire the event
 
   event_dispatch(Event {
     .type        = EVENT_WINDOW_RESIZED, 
-    .window_size = window->size,
+    .window_size = s_window.size,
   });
 }
 
@@ -148,25 +142,20 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
 }
 
 void cursor_pos_callback(GLFWwindow* handle, double xpos, double ypos) {
-  Window* window           = (Window*)glfwGetWindowUserPointer(handle);
-  window->mouse_position.x = (f32)xpos;
-  window->mouse_position.y = (f32)ypos;
- 
-  f32 offset_x = xpos - window->last_mouse_position.x; 
-  f32 offset_y = window->last_mouse_position.y - ypos; 
-  
-  window->last_mouse_position.x = xpos; 
-  window->last_mouse_position.y = ypos; 
+  // Update the current mouse position
+  s_window.mouse_position = Vec2(xpos, ypos);
 
-  window->mouse_offset.x += offset_x;
-  window->mouse_offset.y += offset_y;
+  // Send an event
 
   event_dispatch(Event {
     .type = EVENT_MOUSE_MOVED, 
 
-    .mouse_position = window->mouse_position, 
-    .mouse_offset   = window->mouse_offset,
+    .mouse_position      = s_window.mouse_position, 
+    .last_mouse_position = s_window.last_mouse_position,
   });
+  
+  // Update the last mouse position
+  s_window.last_mouse_position = s_window.mouse_position; 
 }
 
 void cursor_enter_callback(GLFWwindow* window, int entered) {
@@ -192,10 +181,8 @@ void joystick_callback(int jid, int event) {
 }
 
 static bool freya_cursor_show_callback(const Event& event, const void* dispatcher, const void* listener) {
-  Window* window = (Window*)listener;
-
   i32 cursor_mode = event.cursor_shown ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED;
-  glfwSetInputMode(window->handle, GLFW_CURSOR, cursor_mode);
+  glfwSetInputMode(s_window.handle, GLFW_CURSOR, cursor_mode);
 
   return true;
 }
@@ -206,9 +193,9 @@ static bool freya_cursor_show_callback(const Event& event, const void* dispatche
 ///---------------------------------------------------------------------------------------------------------------------
 /// Private functions
 
-static void set_window_hints(Window* window) {
+static void set_window_hints() {
   // Setting the this for the MSAA down the line
-  glfwWindowHint(GLFW_SAMPLES, window->samples); 
+  glfwWindowHint(GLFW_SAMPLES, s_window.samples); 
  
   // Setting the graphics context configurations based on the currently used API
   
@@ -232,79 +219,79 @@ static void set_window_hints(Window* window) {
   // Setting some defaults
   
   glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-  window->is_cursor_shown = true;
+  s_window.is_cursor_shown = true;
 
   // Setting the flags...
 
-  if(IS_BIT_SET(window->flags, WINDOW_FLAGS_RESIZABLE)) {
+  if(IS_BIT_SET(s_window.flags, WINDOW_FLAGS_RESIZABLE)) {
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
   }
   
-  if(IS_BIT_SET(window->flags, WINDOW_FLAGS_FOCUS_ON_CREATE)) {
+  if(IS_BIT_SET(s_window.flags, WINDOW_FLAGS_FOCUS_ON_CREATE)) {
     glfwWindowHint(GLFW_FOCUSED, GLFW_TRUE);
-    window->is_focused = true;
+    s_window.is_focused = true;
   }
   
-  if(IS_BIT_SET(window->flags, WINDOW_FLAGS_FOCUS_ON_SHOW)) {
+  if(IS_BIT_SET(s_window.flags, WINDOW_FLAGS_FOCUS_ON_SHOW)) {
     glfwWindowHint(GLFW_FOCUS_ON_SHOW, GLFW_TRUE);
-    window->is_focused = true;
+    s_window.is_focused = true;
   }
   
-  if(IS_BIT_SET(window->flags, WINDOW_FLAGS_MINIMIZE)) {
+  if(IS_BIT_SET(s_window.flags, WINDOW_FLAGS_MINIMIZE)) {
     glfwWindowHint(GLFW_MAXIMIZED, GLFW_FALSE);
   }
   
-  if(IS_BIT_SET(window->flags, WINDOW_FLAGS_MAXIMIZE)) {
+  if(IS_BIT_SET(s_window.flags, WINDOW_FLAGS_MAXIMIZE)) {
     glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
   }
   
-  if(IS_BIT_SET(window->flags, WINDOW_FLAGS_DISABLE_DECORATIONS)) {
+  if(IS_BIT_SET(s_window.flags, WINDOW_FLAGS_DISABLE_DECORATIONS)) {
     glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
   }
  
 #if FREYA_PLATFORM_WEB != 1
-  if(IS_BIT_SET(window->flags, WINDOW_FLAGS_CENTER_MOUSE)) {
+  if(IS_BIT_SET(s_window.flags, WINDOW_FLAGS_CENTER_MOUSE)) {
     glfwWindowHint(GLFW_CENTER_CURSOR, GLFW_TRUE);
   }
 #endif
   
-  if(IS_BIT_SET(window->flags, WINDOW_FLAGS_HIDE_CURSOR)) {
-    window->is_cursor_shown = false;
+  if(IS_BIT_SET(s_window.flags, WINDOW_FLAGS_HIDE_CURSOR)) {
+    s_window.is_cursor_shown = false;
   }
   
-  if(IS_BIT_SET(window->flags, WINDOW_FLAGS_FULLSCREEN)) {
-    window->is_fullscreen = true; 
+  if(IS_BIT_SET(s_window.flags, WINDOW_FLAGS_FULLSCREEN)) {
+    s_window.is_fullscreen = true; 
   }
 }
 
-static void set_window_callbacks(Window* window) {
+static void set_window_callbacks() {
   // Window callbacks
   
-  glfwSetWindowPosCallback(window->handle, window_pos_callback);
-  glfwSetWindowFocusCallback(window->handle, window_focus_callback);
-  glfwSetFramebufferSizeCallback(window->handle, window_framebuffer_resize_callback);
-  glfwSetWindowSizeCallback(window->handle, window_resize_callback);
+  glfwSetWindowPosCallback(s_window.handle, window_pos_callback);
+  glfwSetWindowFocusCallback(s_window.handle, window_focus_callback);
+  glfwSetFramebufferSizeCallback(s_window.handle, window_framebuffer_resize_callback);
+  glfwSetWindowSizeCallback(s_window.handle, window_resize_callback);
   
 #if FREYA_PLATFORM_WEB != 1
-  glfwSetWindowMaximizeCallback(window->handle, window_maxmize_callback);
-  glfwSetWindowCloseCallback(window->handle, window_close_callback);
+  glfwSetWindowMaximizeCallback(s_window.handle, window_maxmize_callback);
+  glfwSetWindowCloseCallback(s_window.handle, window_close_callback);
 #endif
 
   // Key callbacks 
-  glfwSetKeyCallback(window->handle, key_callback);
+  glfwSetKeyCallback(s_window.handle, key_callback);
   
   // Mouse callbacks 
   
-  glfwSetMouseButtonCallback(window->handle, mouse_button_callback);
-  glfwSetCursorPosCallback(window->handle, cursor_pos_callback);
-  glfwSetCursorEnterCallback(window->handle, cursor_enter_callback);
-  glfwSetScrollCallback(window->handle, scroll_wheel_callback);
+  glfwSetMouseButtonCallback(s_window.handle, mouse_button_callback);
+  glfwSetCursorPosCallback(s_window.handle, cursor_pos_callback);
+  glfwSetCursorEnterCallback(s_window.handle, cursor_enter_callback);
+  glfwSetScrollCallback(s_window.handle, scroll_wheel_callback);
 
   // Joystick callbacks 
   glfwSetJoystickCallback(joystick_callback); 
 
   // Listen to events
-  event_register(EVENT_MOUSE_CURSOR_SHOWN, freya_cursor_show_callback, window);
+  event_register(EVENT_MOUSE_CURSOR_SHOWN, freya_cursor_show_callback);
 }
 /// Private functions
 ///---------------------------------------------------------------------------------------------------------------------
@@ -312,232 +299,224 @@ static void set_window_callbacks(Window* window) {
 ///---------------------------------------------------------------------------------------------------------------------
 /// Window functions
 
-Window* window_open(const WindowDesc& desc) {
-  Window* window = new Window{};
-
-  window->title    = desc.title;
-  window->size     = desc.size;
-  window->old_size = window->size;
-  window->samples  = desc.samples_count;
-  window->flags    = (WindowFlags)desc.flags;
+bool window_open(const WindowDesc& desc) {
+  s_window.title    = desc.title;
+  s_window.size     = desc.size;
+  s_window.old_size = s_window.size;
+  s_window.samples  = desc.samples_count;
+  s_window.flags    = (WindowFlags)desc.flags;
 
   // GLFW init and setup 
  
   glfwInit();
-  set_window_hints(window);
+  set_window_hints();
 
   // This will make it easier to make the window fullscreen initially
   
   GLFWmonitor* monitor = nullptr;
-  if(window->is_fullscreen) {
+  if(s_window.is_fullscreen) {
     monitor                = glfwGetPrimaryMonitor();
     const GLFWvidmode* vid = glfwGetVideoMode(monitor);
 
     // Reset the size of the window to the monitor's size
-    window->size = IVec2(vid->width, vid->height);
+    s_window.size = IVec2(vid->width, vid->height);
 
     // Just in case the user decides to go back to 
     // non-fullscreen mode.
-    window->old_position = IVec2(100);
+    s_window.old_position = IVec2(100);
   }
 
   // Creating the window
-  window->handle = glfwCreateWindow(window->size.x, window->size.y, window->title.c_str(), monitor, nullptr);
+  s_window.handle = glfwCreateWindow(s_window.size.x, s_window.size.y, s_window.title.c_str(), monitor, nullptr);
 
   // Setting the new refresh rate
-  window->refresh_rate = glfwGetVideoMode(glfwGetPrimaryMonitor())->refreshRate;
+  s_window.refresh_rate = glfwGetVideoMode(glfwGetPrimaryMonitor())->refreshRate;
   
   // Set some useful callbacks for later
-  set_window_callbacks(window);
+  set_window_callbacks();
   
   // Something wrong...
   
-  if(!window->handle) {
-    memory_free(window);
-    return nullptr;
+  if(!s_window.handle) {
+    return false;
   }
-
-  // Setting our `window` as user data in the glfw window
-  glfwSetWindowUserPointer(window->handle, window);
   
   // Querying data from the GLFW window
   
-  glfwGetWindowPos(window->handle, &window->position.x, &window->position.y); 
-  glfwGetFramebufferSize(window->handle, &window->frame_size.x, &window->frame_size.y); 
+  glfwGetWindowPos(s_window.handle, &s_window.position.x, &s_window.position.y); 
+  glfwGetFramebufferSize(s_window.handle, &s_window.frame_size.x, &s_window.frame_size.y); 
 
   f64 mouse_pos_x, mouse_pos_y;
-  glfwGetCursorPos(window->handle, &mouse_pos_x, &mouse_pos_y);
+  glfwGetCursorPos(s_window.handle, &mouse_pos_x, &mouse_pos_y);
 
-  window->mouse_position      = Vec2(mouse_pos_x, mouse_pos_y);
-  window->last_mouse_position = window->mouse_position;
-  
-  // Setting the correct initial mouse offset
-  window->mouse_offset = window->last_mouse_position - window->mouse_position;
+  s_window.mouse_position      = Vec2(mouse_pos_x, mouse_pos_y);
+  s_window.last_mouse_position = s_window.mouse_position;
 
   // Set the current context 
-  glfwMakeContextCurrent(window->handle);
+  glfwMakeContextCurrent(s_window.handle);
 
   // Set input mode
   
-  i32 mode = (window->is_cursor_shown ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
-  glfwSetInputMode(window->handle, GLFW_CURSOR, mode);
+  i32 mode = (s_window.is_cursor_shown ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_DISABLED);
+  glfwSetInputMode(s_window.handle, GLFW_CURSOR, mode);
+ 
+  // Done!
   
   FREYA_LOG_INFO("Window: {title = \"%s\", width = %i, height = %i} was successfully opened", 
-                  window->title.c_str(), 
-                  window->size.x, 
-                  window->size.y);
-  return window;
+                  s_window.title.c_str(), 
+                  s_window.size.x, 
+                  s_window.size.y);
+  return true;
 }
 
-void window_close(Window* window) {
-  if(window->cursor) {
-    glfwDestroyCursor(window->cursor);
+void window_close() {
+  if(s_window.cursor) {
+    glfwDestroyCursor(s_window.cursor);
   }
 
-  glfwDestroyWindow(window->handle);
+  glfwDestroyWindow(s_window.handle);
   glfwTerminate();
  
-  delete window;
   FREYA_LOG_INFO("Window was successfully closed");
 }
 
-void window_poll_events(Window* window) {
+void window_poll_events() {
   glfwPollEvents();
 }
 
-void window_swap_buffers(Window* window, const i32 interval) {
+void window_swap_buffers(i32 interval) {
 #if FREYA_PLATFORM_WEB != 1
   glfwSwapInterval(interval);
-  glfwSwapBuffers(window->handle);
+  glfwSwapBuffers(s_window.handle);
 #endif
 }
 
-const bool window_is_open(const Window* window) {
-  return !glfwWindowShouldClose(window->handle);
+bool window_is_open() {
+  return !glfwWindowShouldClose(s_window.handle);
 }
 
-const bool window_is_fullscreen(const Window* window) {
-  return window->is_fullscreen;
+bool window_is_fullscreen() {
+  return s_window.is_fullscreen;
 }
 
-const bool window_is_focused(const Window* window) {
-  return window->is_focused;
+bool window_is_focused() {
+  return s_window.is_focused;
 }
 
-const bool window_is_shown(const Window* window) {
-  return glfwGetWindowAttrib(window->handle, GLFW_VISIBLE);
+bool window_is_shown() {
+  return glfwGetWindowAttrib(s_window.handle, GLFW_VISIBLE);
 }
 
-const IVec2 window_get_size(const Window* window) {
-  return window->size;
+IVec2 window_get_size() {
+  return s_window.size;
 }
 
-const IVec2 window_get_framebuffer_size(const Window* window) {
-  return window->frame_size;
+IVec2 window_get_framebuffer_size() {
+  return s_window.frame_size;
 }
 
-void* window_get_handle(const Window* window) {
-  return window->handle;
+void* window_get_handle() {
+  return s_window.handle;
 }
 
-const String& window_get_title(const Window* window) {
-  return window->title;
+const String& window_get_title() {
+  return s_window.title;
 }
 
-const i32 window_get_samples_count(const Window* window) {
-  return window->samples;
+i32 window_get_samples_count() {
+  return s_window.samples;
 }
 
-const IVec2 window_get_monitor_size(const Window* window) {
+IVec2 window_get_monitor_size() {
   const GLFWvidmode* video_mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
   return IVec2(video_mode->width, video_mode->height);
 }
 
-const f32 window_get_aspect_ratio(const Window* window) {
-  return ((f32)window->size.x / (f32)window->size.y);
+f32 window_get_aspect_ratio() {
+  return ((f32)s_window.size.x / (f32)s_window.size.y);
 }
 
-const f32 window_get_refresh_rate(const Window* window) {
-  return window->refresh_rate;
+f32 window_get_refresh_rate() {
+  return s_window.refresh_rate;
 }
 
-const WindowFlags& window_get_flags(const Window* window) {
-  return window->flags;
+const WindowFlags& window_get_flags() {
+  return s_window.flags;
 }
 
-const IVec2 window_get_position(const Window* window) {
-  return window->position;
+IVec2 window_get_position() {
+  return s_window.position;
 }
 
-void window_set_current_context(Window* window) {
-  glfwMakeContextCurrent(window->handle);
+void window_set_current_context() {
+  glfwMakeContextCurrent(s_window.handle);
 }
 
-void window_set_fullscreen(Window* window, const bool fullscreen) {
-  window->is_fullscreen         = fullscreen; 
+void window_set_fullscreen(bool fullscreen) {
+  s_window.is_fullscreen         = fullscreen; 
   const GLFWvidmode* video_mode = glfwGetVideoMode(glfwGetPrimaryMonitor());
 
   // Enabling or disabling fullscreen
 
   if(fullscreen) {
-    window->old_size     = window->size;
-    window->old_position = window->position;
+    s_window.old_size     = s_window.size;
+    s_window.old_position = s_window.position;
 
-    glfwSetWindowMonitor(window->handle, 
+    glfwSetWindowMonitor(s_window.handle, 
                          glfwGetPrimaryMonitor(), 
                          0, 0, 
                          video_mode->width, video_mode->height, 
-                         window->refresh_rate);
+                         s_window.refresh_rate);
   }
   else {
-    glfwSetWindowMonitor(window->handle, 
+    glfwSetWindowMonitor(s_window.handle, 
                          nullptr, 
-                         window->old_position.x, window->old_position.y, 
-                         window->old_size.x, window->old_size.y, 
-                         window->refresh_rate);
+                         s_window.old_position.x, s_window.old_position.y, 
+                         s_window.old_size.x, s_window.old_size.y, 
+                         s_window.refresh_rate);
   }
   
   // Firing an event for the internal systems
  
-  glfwGetFramebufferSize(window->handle, &window->frame_size.x, &window->frame_size.y);
+  glfwGetFramebufferSize(s_window.handle, &s_window.frame_size.x, &s_window.frame_size.y);
 
   Event event = {
     .type = EVENT_WINDOW_FULLSCREEN, 
     
     .window_size             = Vec2(video_mode->width, video_mode->height), 
-    .window_framebuffer_size = window->frame_size,
+    .window_framebuffer_size = s_window.frame_size,
 
     .window_is_fullscreen = fullscreen,
   };
-  event_dispatch(event, window);
+  event_dispatch(event);
 }
 
-void window_set_show(Window* window, const bool show) {
+void window_set_show(bool show) {
   if(show) {
-    glfwShowWindow(window->handle);
+    glfwShowWindow(s_window.handle);
   }
   else {
-    glfwHideWindow(window->handle);
+    glfwHideWindow(s_window.handle);
   }
 }
 
-void window_set_size(Window* window, const IVec2& size) {
-  window->size = size; 
-  glfwSetWindowSize(window->handle, size.x, size.y);
+void window_set_size(const IVec2& size) {
+  s_window.size = size; 
+  glfwSetWindowSize(s_window.handle, size.x, size.y);
 }
 
-void window_set_title(Window* window, const String& title) {
-  window->title = title;
-  glfwSetWindowTitle(window->handle, window->title.c_str());
+void window_set_title(const String& title) {
+  s_window.title = title;
+  glfwSetWindowTitle(s_window.handle, s_window.title.c_str());
 }
 
-void window_set_position(Window* window, const IVec2& position) {
-  window->position = position; 
-  glfwSetWindowPos(window->handle, position.x, position.y);
+void window_set_position(const IVec2& position) {
+  s_window.position = position; 
+  glfwSetWindowPos(s_window.handle, position.x, position.y);
 }
 
-void window_set_should_close(Window* window, const bool close) {
-  glfwSetWindowShouldClose(window->handle, close);
+void window_set_should_close(bool close) {
+  glfwSetWindowShouldClose(s_window.handle, close);
 }
 
 /// Window functions

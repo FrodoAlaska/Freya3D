@@ -59,7 +59,6 @@ struct LevelDesc {
 struct Level {
   /// Main variables
 
-  Window* window;
   String name = "invalid_level";
   
   AssetGroupID group_id;

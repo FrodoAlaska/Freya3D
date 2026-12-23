@@ -288,8 +288,8 @@ FREYA_API const bool input_button_up(const MouseButton button);
 /// The current position of the mouse relative to the screen.
 FREYA_API Vec2 input_mouse_position();
 
-/// The amount the mouse moved by since the last frame.
-FREYA_API Vec2 input_mouse_offset();
+/// The position of the mouse on the previous frame relative to the screen.
+FREYA_API Vec2 input_last_mouse_position();
 
 /// Get the mouse's scroll wheel value.
 FREYA_API Vec2 input_mouse_scroll_value();

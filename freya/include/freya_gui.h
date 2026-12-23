@@ -79,7 +79,7 @@ enum GUIWindowFlags {
 /// GUI functions
 
 /// Initialize the GUI context, given the information in `window`.
-FREYA_API bool gui_init(Window* window);
+FREYA_API bool gui_init();
 
 /// Shutdown the GUI context, reclaiming any allocated memory.
 FREYA_API void gui_shutdown();

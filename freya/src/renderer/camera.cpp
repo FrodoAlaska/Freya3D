@@ -166,9 +166,7 @@ void camera_update_internals(Camera& camera, const Transform& transform) {
 
 Vec2 camera_world_to_screen_space(const Camera& camera, const Vec3& point) {
   // Get the window size
- 
-  Window* window    = renderer_get_window();
-  IVec2 window_size = window_get_size(window);
+  IVec2 window_size = window_get_size();
 
   // Transform the given position to NDC
 
@@ -190,9 +188,7 @@ Vec2 camera_world_to_screen_space(const Camera& camera, const Vec3& point) {
 
 RayCastDesc camera_screen_to_world_space(const Camera& camera, const Vec2& point) {
   // Get the window size
- 
-  Window* window    = renderer_get_window();
-  IVec2 window_size = window_get_size(window);
+  IVec2 window_size = window_get_size();
 
   // Converting the given position to NDC coords
   

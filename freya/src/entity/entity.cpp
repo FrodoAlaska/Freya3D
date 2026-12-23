@@ -667,10 +667,10 @@ void entity_free_camera_controller_func(EntityWorld& world, EntityID& entt, f32 
 
   // Update the yaw and pitch values 
 
-  Vec2 mouse_offset = input_mouse_offset();
+  Vec2 mouse_offset = (input_mouse_position() - input_last_mouse_position());
 
-  controller.yaw   =  (mouse_offset.x * controller.sensitivity);
-  controller.pitch = -(mouse_offset.y * controller.sensitivity);
+  controller.yaw   += (mouse_offset.x * controller.sensitivity);
+  controller.pitch += (mouse_offset.y * controller.sensitivity);
 
   controller.pitch = clamp_float(controller.pitch, -CAMERA_MAX_DEGREES, CAMERA_MAX_DEGREES);
   camera.fov       = clamp_float(camera.fov, 1.0f, CAMERA_MAX_ZOOM);
@@ -716,10 +716,10 @@ void entity_fps_camera_controller_func(EntityWorld& world, EntityID& entt, f32 d
 
   // Update the yaw and pitch values 
 
-  Vec2 mouse_offset = input_mouse_offset();
+  Vec2 mouse_offset = (input_mouse_position() - input_last_mouse_position());
 
-  controller.yaw   =  (mouse_offset.x * controller.sensitivity);
-  controller.pitch = -(mouse_offset.y * controller.sensitivity);
+  controller.yaw   += (mouse_offset.x * controller.sensitivity);
+  controller.pitch += (mouse_offset.y * controller.sensitivity);
 
   controller.pitch = clamp_float(controller.pitch, -CAMERA_MAX_DEGREES, CAMERA_MAX_DEGREES);
   camera.fov       = clamp_float(camera.fov, 1.0f, CAMERA_MAX_ZOOM);

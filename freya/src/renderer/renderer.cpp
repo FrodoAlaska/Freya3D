@@ -46,7 +46,6 @@ struct Renderer {
 
   /// Important state
 
-  Window* window   = nullptr;
   IVec2 frame_size = IVec2(0);
   
   AssetGroupID group_id = ASSET_CACHE_ID;
@@ -214,7 +213,7 @@ static void init_queues() {
     pipe_desc.depth.write_enabled = true;
 
     pipe_desc.shader       = asset_group_get_shader(s_renderer.shaders[SHADER_SHADOW]); 
-    pipe_desc.sample_count = window_get_samples_count(s_renderer.window);
+    pipe_desc.sample_count = window_get_samples_count();
 
     pipe_desc.layout.attrs[0].format = SG_VERTEXFORMAT_FLOAT3; // Position
     pipe_desc.layout.attrs[1].format = SG_VERTEXFORMAT_FLOAT3; // Normal
@@ -264,7 +263,7 @@ static void init_queues() {
     pipe_desc.depth.write_enabled = true;
 
     pipe_desc.shader       = asset_group_get_shader(s_renderer.shaders[SHADER_LIGHTING]); 
-    pipe_desc.sample_count = window_get_samples_count(s_renderer.window);
+    pipe_desc.sample_count = window_get_samples_count();
 
     pipe_desc.layout.attrs[0].format = SG_VERTEXFORMAT_FLOAT3; // Position
     pipe_desc.layout.attrs[1].format = SG_VERTEXFORMAT_FLOAT3; // Normal
@@ -314,7 +313,7 @@ static void init_queues() {
     pipe_desc.depth.write_enabled = true;
 
     pipe_desc.shader       = asset_group_get_shader(s_renderer.shaders[SHADER_BILLBOARD]); 
-    pipe_desc.sample_count = window_get_samples_count(s_renderer.window);
+    pipe_desc.sample_count = window_get_samples_count();
 
     pipe_desc.layout.attrs[0].format = SG_VERTEXFORMAT_FLOAT3; // Position
     pipe_desc.layout.attrs[1].format = SG_VERTEXFORMAT_FLOAT3; // Normal
@@ -361,7 +360,7 @@ static void init_queues() {
     pipe_desc.depth.pixel_format  = SG_PIXELFORMAT_NONE;
 
     pipe_desc.shader       = asset_group_get_shader(s_renderer.shaders[SHADER_DOWNSCALE]); 
-    pipe_desc.sample_count = window_get_samples_count(s_renderer.window);
+    pipe_desc.sample_count = window_get_samples_count();
     
     pipe_desc.colors[0].pixel_format = SG_PIXELFORMAT_RGBA16F;
 
@@ -378,7 +377,7 @@ static void init_queues() {
     pipe_desc.depth.pixel_format  = SG_PIXELFORMAT_NONE;
 
     pipe_desc.shader       = asset_group_get_shader(s_renderer.shaders[SHADER_UPSCALE]); 
-    pipe_desc.sample_count = window_get_samples_count(s_renderer.window);
+    pipe_desc.sample_count = window_get_samples_count();
    
     pipe_desc.colors[0].pixel_format = SG_PIXELFORMAT_RGBA16F;
 
@@ -400,7 +399,7 @@ static void init_queues() {
     sg_pipeline_desc pipe_desc = {};
 
     pipe_desc.shader       = asset_group_get_shader(s_renderer.shaders[SHADER_SCREEN_SPACE]); 
-    pipe_desc.sample_count = window_get_samples_count(s_renderer.window);
+    pipe_desc.sample_count = window_get_samples_count();
 
     s_renderer.queues[RENDER_QUEUE_SCREEN_SPACE].pipeline = sg_make_pipeline(pipe_desc);
   }
@@ -416,7 +415,7 @@ static void init_queues() {
     pipe_desc.depth.write_enabled = false;
 
     pipe_desc.shader       = asset_group_get_shader(s_renderer.shaders[SHADER_SKYBOX]); 
-    pipe_desc.sample_count = window_get_samples_count(s_renderer.window);
+    pipe_desc.sample_count = window_get_samples_count();
     
     pipe_desc.colors[0].pixel_format = SG_PIXELFORMAT_RGBA16F;
 
@@ -504,11 +503,9 @@ static void render_queue_mesh(RenderQueue& queue, Camera& camera, MeshComponent&
 ///---------------------------------------------------------------------------------------------------------------------
 /// Renderer functions
 
-void renderer_init(Window* window) {
-  // Window and frame init
-
-  s_renderer.window     = window;
-  s_renderer.frame_size = window_get_size(s_renderer.window); 
+void renderer_init() {
+  // Frame init
+  s_renderer.frame_size = window_get_size(); 
 
   // GFX init
 
@@ -518,7 +515,7 @@ void renderer_init(Window* window) {
   gfx_desc.environment.defaults = sg_environment_defaults {
     .color_format = SG_PIXELFORMAT_RGBA8,
     .depth_format = SG_PIXELFORMAT_DEPTH_STENCIL,
-    .sample_count = window_get_samples_count(s_renderer.window),
+    .sample_count = window_get_samples_count(),
   };
 
   sg_setup(&gfx_desc);
@@ -529,7 +526,7 @@ void renderer_init(Window* window) {
   sgl_desc_t gl_desc = {
     .color_format = SG_PIXELFORMAT_RGBA8,
     .depth_format = SG_PIXELFORMAT_DEPTH_STENCIL,
-    .sample_count = window_get_samples_count(s_renderer.window),
+    .sample_count = window_get_samples_count(),
   };
 
   gl_desc.logger.func = sg_logger_func;
@@ -568,9 +565,9 @@ void renderer_init(Window* window) {
 
   // Render passes init
 
-  shadow_pass_init(s_renderer.passes[RENDER_PASS_SHADOW], s_renderer.window, IVec2(2048));
-  geometry_pass_init(s_renderer.passes[RENDER_PASS_GEOMETRY], s_renderer.window);
-  bloom_pass_init(s_renderer.passes[RENDER_PASS_BLOOM], s_renderer.window);
+  shadow_pass_init(s_renderer.passes[RENDER_PASS_SHADOW], IVec2(2048));
+  geometry_pass_init(s_renderer.passes[RENDER_PASS_GEOMETRY]);
+  bloom_pass_init(s_renderer.passes[RENDER_PASS_BLOOM]);
 
   // Listen to events
    
@@ -640,18 +637,18 @@ f32 renderer_get_bloom_intensity() {
 }
 
 f32 renderer_get_aspect_ratio() {
-  return window_get_aspect_ratio(s_renderer.window);
+  return window_get_aspect_ratio();
 }
 
 sg_swapchain renderer_get_default_swapchain() {
   sg_swapchain swapchain = {};
 
-  IVec2 frame_size = window_get_framebuffer_size(s_renderer.window);
+  IVec2 frame_size = window_get_framebuffer_size();
 
   swapchain.width  = frame_size.x;
   swapchain.height = frame_size.y;
 
-  swapchain.sample_count   = window_get_samples_count(s_renderer.window);
+  swapchain.sample_count   = window_get_samples_count();
   swapchain.gl.framebuffer = 0; // The default framebuffer in GL is always 0
 
   return swapchain;
@@ -659,10 +656,6 @@ sg_swapchain renderer_get_default_swapchain() {
 
 AssetGroupID& renderer_get_asset_group_id() {
   return s_renderer.group_id;
-}
-
-Window* renderer_get_window() {
-  return s_renderer.window;
 }
 
 const RendererDefaults& renderer_get_defaults() {
@@ -905,14 +898,12 @@ void renderer_commit() {
   bloom_pass_commit(s_renderer.passes[RENDER_PASS_BLOOM], 
                     s_renderer.passes[RENDER_PASS_GEOMETRY].attachments[0],
                     s_renderer.queues[RENDER_QUEUE_DOWNSCALE], 
-                    s_renderer.queues[RENDER_QUEUE_UPSCALE], 
-                    s_renderer.window);
+                    s_renderer.queues[RENDER_QUEUE_UPSCALE]);
 
   // Default...
   
   default_pass_commit(s_renderer.passes[RENDER_PASS_DEFAULT], 
                       s_renderer.queues[RENDER_QUEUE_SCREEN_SPACE], 
-                      s_renderer.window, 
                       s_renderer.frame_data);
 
   // Done with this frame... 

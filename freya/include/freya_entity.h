@@ -101,8 +101,7 @@ struct EntityDesc {
 /// ----------------------------------------------------------------------
 /// SceneComponent
 struct SceneComponent {
-  String tag = "_"; 
-
+  String tag      = "_"; 
   EntityID parent = ENTITY_NULL;
   
   Mat4 local_transform = Mat4(1.0f);

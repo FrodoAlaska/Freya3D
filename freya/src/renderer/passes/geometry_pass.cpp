@@ -10,12 +10,12 @@ namespace freya { // Start of freya
 ///---------------------------------------------------------------------------------------------------------------------
 /// Geometry pass functions
 
-void geometry_pass_init(RenderPass& pass, Window* window) {
+void geometry_pass_init(RenderPass& pass) {
   // 
   // Setup the attachments 
   //
 
-  pass.frame_size = window_get_size(window);
+  pass.frame_size = window_get_size();
   pass.sampler    = renderer_get_defaults().sampler;
 
   sg_pass& p = pass.pass;
@@ -30,7 +30,7 @@ void geometry_pass_init(RenderPass& pass, Window* window) {
 
     image_desc.width        = pass.frame_size.x;
     image_desc.height       = pass.frame_size.y;
-    image_desc.sample_count = window_get_samples_count(window);
+    image_desc.sample_count = window_get_samples_count();
 
     image_desc.pixel_format           = SG_PIXELFORMAT_RGBA16F; 
     image_desc.usage.color_attachment = true;
@@ -75,7 +75,7 @@ void geometry_pass_init(RenderPass& pass, Window* window) {
 
     image_desc.width        = pass.frame_size.x;
     image_desc.height       = pass.frame_size.y;
-    image_desc.sample_count = window_get_samples_count(window);
+    image_desc.sample_count = window_get_samples_count();
 
     image_desc.pixel_format                   = SG_PIXELFORMAT_DEPTH_STENCIL; 
     image_desc.usage.depth_stencil_attachment = true;

@@ -63,7 +63,7 @@ struct WindowDesc {
   ///
   /// @NOTE: Consult the `WindowFlags` enum for more information about 
   /// individual flags.
-  i32 flags = WINDOW_FLAGS_NONE;
+  i32 flags         = WINDOW_FLAGS_NONE;
 
   /// The amount of samples the window will have.
   ///
@@ -76,89 +76,88 @@ struct WindowDesc {
 ///---------------------------------------------------------------------------------------------------------------------
 /// Window functions
 
-/// 
 /// Creates a new window context and return the result using the information given in `desc`. 
-/// Returns a `nullptr` if the window was failed to be opened. 
-FREYA_API Window* window_open(const WindowDesc& desc);
+/// Returns `false` if the window was failed to be opened, and `true` otherwise. 
+FREYA_API bool window_open(const WindowDesc& desc);
 
 /// Closes the `window` context and clears up any memory.
-FREYA_API void window_close(Window* window);
+FREYA_API void window_close();
 
 /// Poll events from the `window` context.
-FREYA_API void window_poll_events(Window* window);
+FREYA_API void window_poll_events();
 
-/// Swap the internal buffer of the `window` context every `interval` count. 
+/// Swap the internal buffer of the window context every `interval` count. 
 /// 
 /// @NOTE: The `interval` parametar can be set as `0` if VSYNC is not needed.
 /// Otherwise, `interval` can be set as `1` (which waits exactly `1` screen update) 
 /// to disable VSYNC.
 ///
 /// @NOTE: This might have no effect on some platforms.
-FREYA_API void window_swap_buffers(Window* window, const i32 interval);
+FREYA_API void window_swap_buffers(i32 interval);
 
 /// Returns `true` if the `window` context is still actively open. 
-FREYA_API const bool window_is_open(const Window* window);
+FREYA_API bool window_is_open();
 
-/// Returns `true` if the `window` context is currently in fullscreen mode.
-FREYA_API const bool window_is_fullscreen(const Window* window);
+/// Returns `true` if the window context is currently in fullscreen mode.
+FREYA_API bool window_is_fullscreen();
 
-/// Returns `true` if the `window` context is currently focused.
-FREYA_API const bool window_is_focused(const Window* window);
+/// Returns `true` if the window context is currently focused.
+FREYA_API bool window_is_focused();
 
-/// Returns `true` if the `window` context is currently shown.
-FREYA_API const bool window_is_shown(const Window* window);
+/// Returns `true` if the window context is currently shown.
+FREYA_API bool window_is_shown();
 
-/// Retrieve the current size of the `window` context.
-FREYA_API const IVec2 window_get_size(const Window* window);
+/// Retrieve the current size of the window context.
+FREYA_API IVec2 window_get_size();
 
-/// Retrieve the current framebuffer size of the `window` context.
-FREYA_API const IVec2 window_get_framebuffer_size(const Window* window);
+/// Retrieve the current framebuffer size of the window context.
+FREYA_API IVec2 window_get_framebuffer_size();
 
-/// Retrieve the internal native handle of `window`.
-FREYA_API void* window_get_handle(const Window* window);
+/// Retrieve the internal native handle of window.
+FREYA_API void* window_get_handle();
 
-/// Retrieve the current title of the `window` context.
-FREYA_API const String& window_get_title(const Window* window);
+/// Retrieve the current title of the window context.
+FREYA_API const String& window_get_title();
 
-/// Retrieve the number of samples count of the given `window`.
-FREYA_API const i32 window_get_samples_count(const Window* window);
+/// Retrieve the number of samples count of the given window.
+FREYA_API i32 window_get_samples_count();
 
 /// Retrieve the current size of the monitor.
-FREYA_API const IVec2 window_get_monitor_size(const Window* window);
+FREYA_API IVec2 window_get_monitor_size();
 
-/// Retrieve the aspect ratio of the `window` context.
-FREYA_API const f32 window_get_aspect_ratio(const Window* window);
+/// Retrieve the aspect ratio of the window context.
+FREYA_API f32 window_get_aspect_ratio();
 
 /// Retrieve the refresh rate of the monitor.
-FREYA_API const f32 window_get_refresh_rate(const Window* window);
+FREYA_API f32 window_get_refresh_rate();
 
-/// Retrieve the set window flags of `window`.
-FREYA_API const WindowFlags& window_get_flags(const Window* window);
+/// Retrieve the set window flags of window.
+FREYA_API const WindowFlags& window_get_flags();
 
-/// Retrieve the current position of the `window` context relative to the monitor.
-FREYA_API const IVec2 window_get_position(const Window* window);
+/// Retrieve the current position of the window context relative to the monitor.
+FREYA_API IVec2 window_get_position();
 
 /// Set the given `window` as the current active context.
-FREYA_API void window_set_current_context(Window* window);
+FREYA_API void window_set_current_context();
 
-/// Either disable or enable fullscreen mode on the `window` context.
-FREYA_API void window_set_fullscreen(Window* window, const bool fullscreen);
+/// Either disable or enable fullscreen mode on the window context.
+FREYA_API void window_set_fullscreen(bool fullscreen);
 
-/// Either show or hide the `window` context.
-FREYA_API void window_set_show(Window* window, const bool show);
+/// Either show or hide the window context.
+FREYA_API void window_set_show(bool show);
 
-/// Set the size of the `window` to `size`.
-FREYA_API void window_set_size(Window* window, const IVec2& size);
+/// Set the size of the window to `size`.
+FREYA_API void window_set_size(const IVec2& size);
 
-/// Set the title of the `window` to `title`.
-FREYA_API void window_set_title(Window* window, const String& title);
+/// Set the title of the window to `title`.
+FREYA_API void window_set_title(const String& title);
 
-/// Set the position of the `window` to `position`.
-FREYA_API void window_set_position(Window* window, const IVec2& position);
+/// Set the position of the window to `position`.
+FREYA_API void window_set_position(const IVec2& position);
 
-/// Inform the given `window` that it might or might not need to be closed, 
+/// Inform the window that it might or might not need to be closed, 
 /// depending on the given `close` flag.
-FREYA_API void window_set_should_close(Window* window, const bool close);
+FREYA_API void window_set_should_close(bool close);
 
 /// Window functions
 ///---------------------------------------------------------------------------------------------------------------------
